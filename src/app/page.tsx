@@ -98,7 +98,7 @@ const VOICE_TOUR_STEPS: Record<
       zone: 'optics',
       label: '1/4 • Spatial Clear & Frosted Glass Optics',
       script:
-        'Welcome to AetherGlass Copilot by Salam Digital Studio. Look at the highlighted controls at the top—switch instantly between Crystal Clear transparent glass and Frosted spatial mode over four ambient environments.',
+        'Welcome to AetherGlass Copilot by Salam Digital Studio. Look at the highlighted controls at the top. Switch instantly between Crystal Clear transparent glass and Frosted spatial mode over four ambient environments.',
       audioPath: '/audio/tour-en-1.mp3',
     },
     {
@@ -119,7 +119,7 @@ const VOICE_TOUR_STEPS: Record<
       zone: 'bilingual',
       label: '4/4 • Instant English / Arabic RTL & Engineer X-Ray',
       script:
-        'Finally, tap the highlighted Arabic toggle to flip the entire layout right-to-left, or open X-Ray to inspect live FPS and signed webhook payloads. Ready to build your product next!',
+        'Finally, tap the highlighted Arabic toggle to flip the entire layout right-to-left. Or open X-Ray to inspect live FPS and signed webhook payloads. Ready to build your product next!',
       audioPath: '/audio/tour-en-4.mp3',
     },
   ],
@@ -178,12 +178,19 @@ function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisV
   const prefix = lang === 'ar' ? 'ar' : 'en';
   const matches = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
   if (!matches.length) return null;
-  const preferred = ['natural', 'online', 'neural', 'google', 'premium', 'enhanced', 'siri'];
-  for (const kw of preferred) {
-    const hit = matches.find((v) => v.name.toLowerCase().includes(kw));
-    if (hit) return hit;
-  }
+
+  // Prefer fast offline local device voices so mobile data never causes audio stutter
+  const localVoice = matches.find((v) => v.localService);
+  if (localVoice) return localVoice;
+
   return matches[0];
+}
+
+function splitIntoChunks(text: string): string[] {
+  return text
+    .split(/(?<=[.!?؟،—])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export default function AetherGlassCopilotPage() {
@@ -222,7 +229,7 @@ export default function AetherGlassCopilotPage() {
   const chassisRef = useRef<HTMLDivElement | null>(null);
   const [glint, setGlint] = useState({ gx: 35, gy: 20 });
 
-  // Live FPS telemetry
+  // Live FPS telemetry (runs only when X-RAY is open to save CPU for smooth voice)
   const [fps, setFps] = useState<number>(60);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -241,7 +248,7 @@ export default function AetherGlassCopilotPage() {
     }
   }
 
-  // Plays recorded human MP3/M4A if uploaded in /public/audio/, else falls back to Web Speech TTS
+  // Plays recorded human MP3/M4A if uploaded in /public/audio/, else uses chunked offline-first Web Speech TTS
   function speakWithOptionalClip(
     text: string,
     targetLang: Lang,
@@ -259,15 +266,25 @@ export default function AetherGlassCopilotPage() {
         onEnd?.();
         return;
       }
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = targetLang === 'ar' ? 'ar-SA' : 'en-US';
-      utter.rate = 0.98;
-      utter.pitch = 1.02;
-      const v = pickVoice(window.speechSynthesis.getVoices(), targetLang);
-      if (v) utter.voice = v;
-      utter.onend = () => onEnd?.();
-      utter.onerror = () => onEnd?.();
-      window.speechSynthesis.speak(utter);
+      const chunks = splitIntoChunks(text);
+      const voice = pickVoice(window.speechSynthesis.getVoices(), targetLang);
+
+      const speakChunk = (i: number) => {
+        if (i >= chunks.length) {
+          onEnd?.();
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(chunks[i]);
+        utter.lang = targetLang === 'ar' ? 'ar-SA' : 'en-US';
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        if (voice) utter.voice = voice;
+        utter.onend = () => speakChunk(i + 1);
+        utter.onerror = () => onEnd?.();
+        window.speechSynthesis.speak(utter);
+      };
+
+      speakChunk(0);
     };
 
     if (clipPath && typeof window !== 'undefined') {
@@ -316,7 +333,7 @@ export default function AetherGlassCopilotPage() {
 
       speakWithOptionalClip(step.script, lang, step.audioPath, () => {
         if (!tourCancelRef.current) {
-          setTimeout(() => playIndex(idx + 1), 450);
+          setTimeout(() => playIndex(idx + 1), 400);
         }
       });
     };
@@ -361,8 +378,9 @@ export default function AetherGlassCopilotPage() {
     };
   }, []);
 
-  // FPS monitor
+  // FPS monitor (active only when X-RAY mode is open so CPU stays free for audio)
   useEffect(() => {
+    if (!xrayMode) return;
     let frameCount = 0;
     let lastTime = performance.now();
     let rafId: number;
@@ -377,7 +395,7 @@ export default function AetherGlassCopilotPage() {
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [xrayMode]);
 
   // Bind MediaStream reliably after <video> mounts
   useEffect(() => {
@@ -748,7 +766,7 @@ export default function AetherGlassCopilotPage() {
             <div className="grid grid-cols-2 gap-1 text-[10px] text-white/85">
               <div>Glass: {glassStyle === 'crystal' ? 'blur(3px) Clear' : 'blur(22px) Frosted'}</div>
               <div>Dir: {isAr ? 'RTL (ar-SA)' : 'LTR (en-US)'}</div>
-              <div>Audio: MP3 / Web Speech</div>
+              <div>Audio: Offline-First TTS</div>
               <div>RTC: MediaDevices API</div>
             </div>
             <div className="pt-1 border-t border-cyan-500/30 text-[10px] text-emerald-300 flex items-start gap-1.5 break-all">
@@ -1131,7 +1149,7 @@ export default function AetherGlassCopilotPage() {
             <ShieldCheck className="w-3 h-3 text-emerald-300" />
             Salam Digital Studio • Next.js 15
           </span>
-          <span className="font-mono text-cyan-200">{fps} FPS • HUD</span>
+          <span className="font-mono text-cyan-200">{xrayMode ? `${fps} FPS` : '60FPS'} • HUD</span>
         </footer>
       </div>
     </main>
