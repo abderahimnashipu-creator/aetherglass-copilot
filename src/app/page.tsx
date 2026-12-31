@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Camera,
   CheckCircle2,
+  Code2,
   Cpu,
   CreditCard,
   Globe,
@@ -17,7 +18,6 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  Square,
   Video,
   VideoOff,
   Volume2,
@@ -45,6 +45,12 @@ interface ChatMessage {
     roomCode: string;
     timeSlot: string;
   };
+}
+
+interface TourStep {
+  targetId: string;
+  title: Record<Lang, string>;
+  script: Record<Lang, string>;
 }
 
 const SCENES: Record<
@@ -87,25 +93,59 @@ const SCENES: Record<
   },
 };
 
-const VOICE_TOUR_SCRIPTS: Record<Lang, string[]> = {
-  en: [
-    'Welcome to AetherGlass Copilot, engineered by Abdel Rahim at Salam Digital Studio. This live demo shows how your customers can talk to a bilingual AI assistant, join live video consultations, and pay invoices inside one transparent glass interface.',
-    'Notice the Crystal Clear glass mode—you can see the architectural grid and ambient lighting right through the frame while keeping every control rock-steady at sixty frames per second.',
-    'Tap Instant Checkout to test a Stripe or PayTabs payment card, switch to Live WebRTC Room to test your front camera and call controls, or tap Arabic to flip the entire interface right-to-left.',
-  ],
-  ar: [
-    'مرحباً بكم في أثير جلاس من تطوير عبد الرحيم في سلام ديجيتال ستوديو. توضح هذه التجربة الحية كيف يمكن لعملائك التحدث مع مساعد ذكي ثنائي اللغة، والانضمام لمكالمات فيديو مباشرة، والدفع الفوري في واجهة زجاجية شفافة.',
-    'جرّب وضع الزجاج الشفاف لرؤية الخلفية بوضوح مع ثبات كامل وسرعة استجابة عالية.',
-    'اضغط على دفع فوري لتجربة بطاقة سترايب أو بيتابس، أو افتح غرفة فيديو WebRTC لتجربة الكاميرا المباشرة، أو بدّل إلى الإنجليزية بنقرة واحدة.',
-  ],
-};
+const TOUR_STEPS: TourStep[] = [
+  {
+    targetId: 'ag-optics',
+    title: {
+      en: 'Spatial Clear & Frosted Glass Optics',
+      ar: 'الزجاج الشفاف والضبابي',
+    },
+    script: {
+      en: 'Welcome to AetherGlass Copilot by Salam Digital Studio. Use the highlighted controls at the top to switch between Clear transparent glass and Frosted mode.',
+      ar: 'مرحباً بكم في أثير جلاس من تطوير سلام ديجيتال ستوديو. استخدم الأزرار المضيئة بالأعلى للتبديل بين الزجاج الشفاف والضبابي.',
+    },
+  },
+  {
+    targetId: 'ag-header',
+    title: {
+      en: 'Instant Bilingual RTL & Audio Controls',
+      ar: 'التبديل الفوري بين العربية والإنجليزية',
+    },
+    script: {
+      en: 'Tap Arabic at the top right to flip the entire spatial interface right-to-left, or toggle voice narration anytime.',
+      ar: 'اضغط على زر اللغة في الأعلى للتبديل الفوري بين العربية والإنجليزية مع دعم كامل للاتجاه من اليمين إلى اليسار.',
+    },
+  },
+  {
+    targetId: 'ag-webrtc',
+    title: {
+      en: 'Encrypted Live WebRTC Video Room',
+      ar: 'غرفة الفيديو المباشرة WebRTC',
+    },
+    script: {
+      en: 'Switch to the highlighted Live WebRTC Room tab to test real-time encrypted video consultations directly in your browser.',
+      ar: 'انتقل إلى تبويب غرفة الفيديو المباشرة المضيء لبدء مكالمات استشارية مشفرة بالكامل داخل المتصفح.',
+    },
+  },
+  {
+    targetId: 'ag-checkout',
+    title: {
+      en: 'AI Concierge & 1-Tap Stripe / PayTabs Checkout',
+      ar: 'المساعد الذكي والدفع الفوري',
+    },
+    script: {
+      en: 'Inside AI and Checkout, customers can generate an instant payment card and settle invoices via idempotent Stripe or PayTabs webhooks.',
+      ar: 'داخل المساعد الذكي والدفع يمكن للعملاء إنشاء بطاقة دفع فورية وإتمام التسوية عبر سترايب أو بيتابس.',
+    },
+  },
+];
 
 const INITIAL_MESSAGES: Record<Lang, ChatMessage[]> = {
   en: [
     {
       id: 'm1',
       sender: 'ai',
-      text: 'AetherGlass Copilot ready. Tap "Voice Tour" above to hear a 30-second walkthrough, or test instant checkout and live WebRTC video below.',
+      text: 'AetherGlass Copilot ready. Tap "Guided Voice Tour" below to hear a walkthrough, or test instant checkout and live WebRTC video.',
       timestamp: 'Just now',
     },
   ],
@@ -113,22 +153,28 @@ const INITIAL_MESSAGES: Record<Lang, ChatMessage[]> = {
     {
       id: 'm1',
       sender: 'ai',
-      text: 'مساعد أثير جلاس الذكي جاهز. اضغط على "جولة صوتية" بالأعلى لسماع الشرح، أو جرّب الدفع الفوري وغرفة الفيديو المباشرة.',
+      text: 'مساعد أثير جلاس الذكي جاهز. اضغط على "جولة صوتية تفاعلية" بالأسفل لسماع الشرح، أو جرّب الدفع الفوري وغرفة الفيديو.',
       timestamp: 'الآن',
     },
   ],
 };
 
-function pickVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
-  const prefix = lang === 'ar' ? 'ar' : 'en';
-  const matches = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
-  if (!matches.length) return null;
-  const preferred = ['natural', 'online', 'neural', 'google', 'premium', 'enhanced', 'siri'];
-  for (const kw of preferred) {
-    const hit = matches.find((v) => v.name.toLowerCase().includes(kw));
-    if (hit) return hit;
+const SPEECH_LOCALE: Record<Lang, string> = {
+  en: 'en-US',
+  ar: 'ar-SA',
+};
+
+function pickNaturalVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSynthesisVoice | null {
+  const prefix = lang.toLowerCase();
+  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  if (matching.length === 0) return null;
+
+  const preferredKeywords = ['natural', 'online', 'neural', 'google', 'premium', 'enhanced', 'siri'];
+  for (const kw of preferredKeywords) {
+    const found = matching.find((v) => v.name.toLowerCase().includes(kw));
+    if (found) return found;
   }
-  return matches[0];
+  return matching[0];
 }
 
 export default function AetherGlassCopilotPage() {
@@ -136,14 +182,23 @@ export default function AetherGlassCopilotPage() {
   const [scene, setScene] = useState<SceneKey>('studio');
   const [glassStyle, setGlassStyle] = useState<GlassStyle>('crystal');
   const [activeView, setActiveView] = useState<ActiveView>('chat');
-  const [soundOn, setSoundOn] = useState<boolean>(true);
   const [xrayMode, setXrayMode] = useState<boolean>(false);
-  const [tourPlaying, setTourPlaying] = useState<boolean>(false);
-  const [listening, setListening] = useState<boolean>(false);
 
+  // Exact Tour State & Refs from upwork-demo-engine (prevents voice stutter & double-fire)
+  const [tourActive, setTourActive] = useState<boolean>(false);
+  const [tourIndex, setTourIndex] = useState<number>(0);
+  const [muted, setMuted] = useState<boolean>(false);
+  const tourRunningRef = useRef<boolean>(false);
+  const mutedRef = useRef<boolean>(false);
+
+  const [listening, setListening] = useState<boolean>(false);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES.en);
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
+
+  const [lastEventJson, setLastEventJson] = useState<string>(
+    '{"event":"system.ready","rls":"enforced","edge_ms":18}'
+  );
 
   // WebRTC Room state
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -154,110 +209,108 @@ export default function AetherGlassCopilotPage() {
   const [camOff, setCamOff] = useState<boolean>(false);
   const [callSeconds, setCallSeconds] = useState<number>(0);
 
-  // Smooth specular glint coordinates (zero shaky rotation)
+  // Smooth specular glint coordinates
   const chassisRef = useRef<HTMLDivElement | null>(null);
   const [glint, setGlint] = useState({ gx: 35, gy: 20 });
 
   // Live FPS telemetry
   const [fps, setFps] = useState<number>(60);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const tourCancelRef = useRef<boolean>(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const isAr = lang === 'ar';
-
-  function speakText(text: string, targetLang: Lang, onEnd?: () => void) {
-    if (!soundOn || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      onEnd?.();
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = targetLang === 'ar' ? 'ar-SA' : 'en-US';
-    utter.rate = 0.98;
-    utter.pitch = 1.02;
-    const v = pickVoice(window.speechSynthesis.getVoices(), targetLang);
-    if (v) utter.voice = v;
-    utter.onend = () => onEnd?.();
-    utter.onerror = () => onEnd?.();
-    window.speechSynthesis.speak(utter);
-  }
-
-  function stopVoiceTour() {
-    tourCancelRef.current = true;
-    setTourPlaying(false);
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-  }
-
-  function startVoiceTour() {
-    if (tourPlaying) {
-      stopVoiceTour();
-      return;
-    }
-    setSoundOn(true);
-    tourCancelRef.current = false;
-    setTourPlaying(true);
-
-    const scripts = VOICE_TOUR_SCRIPTS[lang];
-    const playIndex = (idx: number) => {
-      if (tourCancelRef.current || idx >= scripts.length) {
-        setTourPlaying(false);
-        return;
-      }
-      if (idx === 1) setGlassStyle('crystal');
-      if (idx === 2) setActiveView('chat');
-
-      speakText(scripts[idx], lang, () => {
-        if (!tourCancelRef.current) {
-          setTimeout(() => playIndex(idx + 1), 400);
-        }
-      });
-    };
-    playIndex(0);
-  }
-
-  function playGlassChime(freq = 660, duration = 0.06) {
-    if (!soundOn || typeof window === 'undefined') return;
-    try {
-      const AudioContextClass =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioContextClass();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume();
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.3, ctx.currentTime + duration);
-
-      gain.gain.setValueAtTime(0.035, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
-    } catch {
-      // Ignore before gesture
-    }
-  }
+  const activeStep = tourActive ? TOUR_STEPS[tourIndex] : null;
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
     }
     return () => {
-      stopVoiceTour();
+      stopTour();
       stopCamera();
     };
   }, []);
 
-  // FPS monitor
+  function stopTour() {
+    tourRunningRef.current = false;
+    setTourActive(false);
+    setTourIndex(0);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function toggleMute() {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    mutedRef.current = nextMuted;
+    if (nextMuted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (!nextMuted && tourActive) {
+      playTourStep(tourIndex, lang);
+    }
+  }
+
+  function speakOnce(text: string, currentLang: Lang) {
+    if (mutedRef.current || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = SPEECH_LOCALE[currentLang];
+    utterance.rate = 0.96;
+    utterance.pitch = 1.02;
+    const voice = pickNaturalVoice(window.speechSynthesis.getVoices(), currentLang);
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // Exact synchronous speech engine from upwork-demo-engine
+  function playTourStep(index: number, currentLang: Lang) {
+    if (index < 0) index = 0;
+    if (index >= TOUR_STEPS.length) {
+      stopTour();
+      return;
+    }
+
+    tourRunningRef.current = true;
+    setTourActive(true);
+    setTourIndex(index);
+
+    const step = TOUR_STEPS[index];
+    if (step.targetId === 'ag-optics') setGlassStyle('crystal');
+    if (step.targetId === 'ag-checkout') setActiveView('chat');
+
+    const el = document.getElementById(step.targetId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      if (mutedRef.current) return;
+
+      const utterance = new SpeechSynthesisUtterance(step.script[currentLang]);
+      utterance.lang = SPEECH_LOCALE[currentLang];
+      utterance.rate = 0.96;
+      utterance.pitch = 1.02;
+
+      const voice = pickNaturalVoice(window.speechSynthesis.getVoices(), currentLang);
+      if (voice) utterance.voice = voice;
+
+      utterance.onend = () => {
+        if (tourRunningRef.current && !mutedRef.current) {
+          setTimeout(() => {
+            if (tourRunningRef.current) playTourStep(index + 1, currentLang);
+          }, 650);
+        }
+      };
+
+      utterance.onerror = () => {};
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  // FPS monitor (active only when X-RAY is open)
   useEffect(() => {
+    if (!xrayMode) return;
     let frameCount = 0;
     let lastTime = performance.now();
     let rafId: number;
@@ -272,7 +325,7 @@ export default function AetherGlassCopilotPage() {
     };
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, []);
+  }, [xrayMode]);
 
   // Bind MediaStream reliably after <video> mounts
   useEffect(() => {
@@ -313,12 +366,13 @@ export default function AetherGlassCopilotPage() {
       streamRef.current = stream;
       setCamOff(false);
       setCamActive(true);
+      setLastEventJson('{"event":"webrtc.track.started","codec":"VP9","rtt_ms":18}');
     } catch {
       setCamActive(false);
       setCamError(
         isAr
-          ? 'تم حظر إذن الكاميرا — اضغط "تشغيل الكاميرا" للسماح بالوصول'
-          : 'Camera permission blocked — tap "Enable Front Camera" below to allow access'
+          ? 'تم حظر إذن الكاميرا — اضغط "تشغيل الكاميرا الأمامية" للسماح'
+          : 'Camera blocked — tap "Enable Front Camera" below to allow access'
       );
     }
   }
@@ -346,17 +400,19 @@ export default function AetherGlassCopilotPage() {
     });
   }
 
-  function switchLanguage(next: Lang) {
-    stopVoiceTour();
-    playGlassChime(780);
-    setLang(next);
-    setMessages(INITIAL_MESSAGES[next]);
-    speakText(INITIAL_MESSAGES[next][0].text, next);
+  function handleLanguageChange(nextLang: Lang) {
+    setLang(nextLang);
+    setMessages(INITIAL_MESSAGES[nextLang]);
+    setLastEventJson(
+      `{"event":"i18n.switch","locale":"${nextLang}","dir":"${nextLang === 'ar' ? 'rtl' : 'ltr'}"}`
+    );
+    if (tourActive) {
+      playTourStep(tourIndex, nextLang);
+    }
   }
 
   function triggerPrompt(promptText: string, mode: 'pay' | 'book' | 'audit' | 'custom') {
-    stopVoiceTour();
-    playGlassChime(680);
+    stopTour();
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
@@ -373,7 +429,7 @@ export default function AetherGlassCopilotPage() {
       if (mode === 'pay') {
         const replyText = isAr
           ? 'تم إنشاء بطاقة دفع فوري متوافقة مع سترايب و بيتابس. اضغط لإتمام التسوية.'
-          : 'Generated an instant checkout card wired for Stripe and PayTabs. Tap the card to test one-tap payment.';
+          : 'Generated an instant checkout card wired for Stripe and PayTabs. Tap the card to test payment.';
         aiMsg = {
           id: `a-${Date.now()}`,
           sender: 'ai',
@@ -387,11 +443,12 @@ export default function AetherGlassCopilotPage() {
             paid: false,
           },
         };
-        speakText(replyText, lang);
+        setLastEventJson('{"event":"checkout.session.created","amount":45000,"currency":"USD","status":"pending"}');
+        speakOnce(replyText, lang);
       } else if (mode === 'book') {
         const replyText = isAr
-          ? 'تم تجهيز غرفة فيديو WebRTC مشفرة. اضغط على زر الانضمام لفتح الكاميرا المباشرة.'
-          : 'Provisioned an encrypted WebRTC video room. Tap Join Live Room below to test your camera and call controls.';
+          ? 'تم تجهيز غرفة فيديو WebRTC مشفرة. اضغط للانضمام واختبار الكاميرا.'
+          : 'Provisioned an encrypted WebRTC video room. Tap Join Live Room below to test your camera.';
         aiMsg = {
           id: `a-${Date.now()}`,
           sender: 'ai',
@@ -402,34 +459,37 @@ export default function AetherGlassCopilotPage() {
             timeSlot: isAr ? 'مباشر الآن • تشفير طرف إلى طرف' : 'Live Now • End-to-End Encrypted',
           },
         };
-        speakText(replyText, lang);
+        setLastEventJson('{"event":"webrtc.room.provisioned","room":"SALAM-RTC-804","ice":"STUN/TURN"}');
+        speakOnce(replyText, lang);
       } else if (mode === 'audit') {
         const replyText = isAr
-          ? 'تم التحقق من الأمان: حماية صفوف قاعدة البيانات مفعلة، وسجل التدقيق جاهز للتصدير.'
-          : 'Security audit verified: Row-Level Security enforced, 18 millisecond latency, and audit log sealed.';
+          ? 'تم التحقق من الأمان: حماية قاعدة البيانات مفعلة وسجل التدقيق جاهز للتصدير.'
+          : 'Security audit verified: Row-Level Security enforced and immutable audit trail sealed.';
         aiMsg = {
           id: `a-${Date.now()}`,
           sender: 'ai',
           text: replyText,
           timestamp: isAr ? 'الآن' : 'Now',
         };
-        speakText(replyText, lang);
+        setLastEventJson('{"event":"audit.verified","id":"AUDIT-904X","rls_policies":"active"}');
+        speakOnce(replyText, lang);
       } else {
         const replyText = isAr
-          ? 'تمت معالجة طلبك بنجاح عبر المساعد الصوتي ثنائي اللغة الجاهز للربط مع مشروعك.'
-          : `Processed "${promptText}". In production, this connects directly to your Supabase database, AI knowledge base, and payment webhooks.`;
+          ? 'تمت معالجة طلبك بنجاح عبر المساعد الذكي الجاهز للربط مع مشروعك.'
+          : `Processed "${promptText}". In production, this connects directly to your Supabase database and webhooks.`;
         aiMsg = {
           id: `a-${Date.now()}`,
           sender: 'ai',
           text: replyText,
           timestamp: isAr ? 'الآن' : 'Now',
         };
-        speakText(replyText, lang);
+        setLastEventJson('{"event":"ai.intent.routed","latency_ms":19,"status":200}');
+        speakOnce(replyText, lang);
       }
 
       setIsTyping(false);
       setMessages((prev) => [...prev, aiMsg]);
-    }, 420);
+    }, 380);
   }
 
   function handleSend(e: React.FormEvent) {
@@ -447,21 +507,22 @@ export default function AetherGlassCopilotPage() {
   }
 
   function handlePayCard(id: string) {
-    playGlassChime(1040, 0.12);
     setMessages((prev) =>
       prev.map((m) =>
         m.id === id && m.actionCard ? { ...m, actionCard: { ...m.actionCard, paid: true } } : m
       )
     );
-    speakText(
-      isAr ? 'تمت تسوية الدفعة بنجاح وتسجيلها في النظام.' : 'Payment settled and verified via webhook.',
+    setLastEventJson(
+      '{"event":"payment_intent.succeeded","idempotency_key":"evt_99482a","http_status":200}'
+    );
+    speakOnce(
+      isAr ? 'تمت تسوية الدفعة بنجاح.' : 'Payment settled and verified via webhook.',
       lang
     );
   }
 
   function handleVoicePulse() {
-    stopVoiceTour();
-    playGlassChime(580, 0.1);
+    stopTour();
     setListening(true);
     setTimeout(() => {
       setListening(false);
@@ -469,8 +530,13 @@ export default function AetherGlassCopilotPage() {
         isAr ? 'افتح غرفة فيديو مباشرة للمقابلة' : 'Start a live WebRTC video consultation room',
         'book'
       );
-    }, 850);
+    }, 800);
   }
+
+  const spotlightClass = (id: string) =>
+    activeStep?.targetId === id
+      ? 'ring-2 ring-inset ring-amber-400 shadow-xl shadow-amber-500/20 rounded-2xl transition-all duration-300'
+      : 'transition-all duration-300';
 
   const activeScene = SCENES[scene];
   const formatTimer = (sec: number) =>
@@ -480,116 +546,91 @@ export default function AetherGlassCopilotPage() {
     <main
       dir={isAr ? 'rtl' : 'ltr'}
       style={{ background: activeScene.bgStyle }}
-      className="relative min-h-screen w-full flex flex-col items-center justify-center px-3 py-5 sm:p-8 transition-all duration-700 overflow-hidden"
+      className="relative min-h-screen w-full flex flex-col items-center justify-center px-4 pt-6 pb-52 lg:py-10 transition-colors duration-700 overflow-x-hidden"
     >
-      {/* Rich High-Contrast Shapes Behind Glass so Transparency is Immediately Visible */}
+      {/* Ambient Background Depth Orbs & Architectural Grid */}
       <div
-        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 rounded-full blur-2xl animate-ambient-orb ${activeScene.orbA}`}
+        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 lg:h-[32rem] lg:w-[32rem] rounded-full blur-2xl ${activeScene.orbA}`}
       />
       <div
-        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 rounded-full blur-2xl animate-ambient-orb ${activeScene.orbB}`}
+        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 lg:h-[34rem] lg:w-[34rem] rounded-full blur-2xl ${activeScene.orbB}`}
       />
-      {/* Crisp Architectural Grid + Diagonal Light Beam visible through Crystal Clear Glass */}
       <div
         className="pointer-events-none absolute inset-0 opacity-35"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px)',
-          backgroundSize: '36px 36px',
+          backgroundSize: '42px 42px',
         }}
       />
-      <div className="pointer-events-none absolute inset-x-6 top-1/3 h-32 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
+      <div className="pointer-events-none absolute inset-x-6 top-1/3 h-40 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
 
-      {/* Top Controls Bar: Voice Tour + Crystal/Frosted + X-RAY */}
-      <div className="relative z-20 w-full max-w-md mb-2 flex flex-wrap items-center justify-between gap-1.5">
-        <button
-          type="button"
-          onClick={startVoiceTour}
-          className={`px-3 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-            tourPlaying
-              ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-500/30'
-              : 'bg-emerald-500 text-slate-950 border-emerald-300 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20'
-          }`}
-        >
-          {tourPlaying ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-          {tourPlaying
-            ? isAr
-              ? 'إيقاف الجولة'
-              : 'Stop Tour'
-            : isAr
-              ? '▶ جولة صوتية'
-              : 'Voice Tour'}
-        </button>
+      {/* Top Glass & Scene Controls */}
+      <div
+        id="ag-optics"
+        className={`relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-3 p-2 space-y-2 ${spotlightClass(
+          'ag-optics'
+        )}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1 p-0.5 rounded-full spatial-glass-pill border border-white/25">
+            <button
+              type="button"
+              onClick={() => setGlassStyle('crystal')}
+              className={`px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition ${
+                glassStyle === 'crystal' ? 'bg-white text-slate-950' : 'text-white/80'
+              }`}
+            >
+              {isAr ? 'شفاف' : 'Clear'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGlassStyle('frosted')}
+              className={`px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition ${
+                glassStyle === 'frosted' ? 'bg-white text-slate-950' : 'text-white/80'
+              }`}
+            >
+              {isAr ? 'ضبابي' : 'Frosted'}
+            </button>
+          </div>
 
-        <div className="flex items-center gap-1 p-0.5 rounded-full spatial-glass-pill border border-white/25">
           <button
             type="button"
-            onClick={() => {
-              playGlassChime(720);
-              setGlassStyle('crystal');
-            }}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
-              glassStyle === 'crystal' ? 'bg-white text-slate-950' : 'text-white/80'
+            onClick={() => setXrayMode((v) => !v)}
+            className={`px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-mono font-semibold border transition flex items-center gap-1.5 ${
+              xrayMode
+                ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100'
+                : 'spatial-glass-pill border-white/25 text-white/85'
             }`}
           >
-            {isAr ? 'شفاف' : 'Clear'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              playGlassChime(620);
-              setGlassStyle('frosted');
-            }}
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
-              glassStyle === 'frosted' ? 'bg-white text-slate-950' : 'text-white/80'
-            }`}
-          >
-            {isAr ? 'ضبابي' : 'Frosted'}
+            <Cpu className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
+            X-RAY
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            playGlassChime(860);
-            setXrayMode((v) => !v);
-          }}
-          className={`px-2.5 py-1.5 rounded-full text-[11px] font-mono font-semibold border transition flex items-center gap-1 ${
-            xrayMode
-              ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100'
-              : 'spatial-glass-pill border-white/25 text-white/85'
-          }`}
-        >
-          <Cpu className="w-3.5 h-3.5" />
-          X-RAY
-        </button>
+        {/* 4 Ambient Backdrop Pills (Studio Desk | Prism | Riyadh Dusk | Arctic) */}
+        <div className="flex items-center justify-between gap-1.5 p-1 rounded-full spatial-glass-pill border border-white/20">
+          {(Object.keys(SCENES) as SceneKey[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setScene(key)}
+              className={`flex-1 py-1.5 rounded-full text-xs lg:text-sm font-medium transition ${
+                scene === key ? 'bg-white/25 text-white font-semibold' : 'text-white/70 hover:text-white'
+              }`}
+            >
+              {isAr ? SCENES[key].labelAr : SCENES[key].labelEn}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* 4 Ambient Backdrop Pills (Studio Desk | Prism | Riyadh Dusk | Arctic) */}
-      <div className="relative z-20 w-full max-w-md mb-2.5 flex items-center justify-between gap-1 p-1 rounded-full spatial-glass-pill border border-white/20">
-        {(Object.keys(SCENES) as SceneKey[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => {
-              playGlassChime(600);
-              setScene(key);
-            }}
-            className={`flex-1 py-1 rounded-full text-[11px] font-medium transition ${
-              scene === key ? 'bg-white/25 text-white font-semibold' : 'text-white/70 hover:text-white'
-            }`}
-          >
-            {isAr ? SCENES[key].labelAr : SCENES[key].labelEn}
-          </button>
-        ))}
-      </div>
-
-      {/* Steady Spatial Glass Device Chassis (Zero Shake + Smooth Specular Glint) */}
+      {/* Responsive Spatial Glass Device Chassis */}
       <div
         ref={chassisRef}
         onMouseMove={(e) => updateGlintFromCoords(e.clientX, e.clientY)}
         onMouseLeave={() => setGlint({ gx: 35, gy: 20 })}
-        className={`relative z-10 w-full max-w-md rounded-[2.2rem] border p-4 sm:p-5 flex flex-col justify-between transition-colors duration-300 ${
+        className={`relative z-10 w-full max-w-[460px] lg:max-w-3xl rounded-[2.2rem] border p-4 sm:p-6 lg:p-8 flex flex-col justify-between transition-colors duration-300 ${
           glassStyle === 'crystal' ? 'crystal-glass-chassis' : 'spatial-glass-chassis'
         } ${xrayMode ? 'border-cyan-300 ring-2 ring-cyan-400/40' : 'border-white/35'}`}
       >
@@ -601,119 +642,117 @@ export default function AetherGlassCopilotPage() {
           }}
         />
 
-        {/* Engineer DEV X-RAY Live Telemetry */}
+        {/* Engineer DEV X-RAY Live Telemetry + Signed Webhook Payload Stream */}
         {xrayMode && (
-          <div className="relative z-20 mb-3 rounded-2xl bg-slate-950/85 border border-cyan-400/60 p-3 font-mono text-[11px] text-cyan-200 space-y-1">
+          <div className="relative z-20 mb-4 rounded-2xl bg-slate-950/90 border border-cyan-400/60 p-4 font-mono text-xs lg:text-sm text-cyan-200 space-y-2">
             <div className="flex items-center justify-between text-cyan-300 font-bold">
               <span className="flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5" /> OPTICS & VOICE TELEMETRY
+                <Activity className="w-4 h-4" /> ENGINEER X-RAY TELEMETRY
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">{fps} FPS</span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">{fps} FPS</span>
             </div>
-            <div className="grid grid-cols-2 gap-1 text-[10px] text-white/85">
-              <div>Glass: {glassStyle === 'crystal' ? 'blur(3px) Clear' : 'blur(22px) Frosted'}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] lg:text-xs text-white/85">
+              <div>Glass: {glassStyle === 'crystal' ? 'blur(3px)' : 'blur(22px)'}</div>
               <div>Dir: {isAr ? 'RTL (ar-SA)' : 'LTR (en-US)'}</div>
-              <div>Voice: Web Speech TTS</div>
+              <div>Audio: Sync SpeechSynthesis</div>
               <div>RTC: MediaDevices API</div>
+            </div>
+            <div className="pt-2 border-t border-cyan-500/30 text-[11px] lg:text-xs text-emerald-300 flex items-start gap-2 break-all">
+              <Code2 className="w-4 h-4 shrink-0 mt-0.5 text-cyan-300" />
+              <span>{lastEventJson}</span>
             </div>
           </div>
         )}
 
         {/* HUD Top Header */}
-        <header className="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-white/20">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-cyan-300" />
+        <header
+          id="ag-header"
+          className={`relative z-10 flex items-center justify-between gap-3 p-2 pb-4 border-b border-white/20 ${spotlightClass(
+            'ag-header'
+          )}`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 lg:h-12 lg:w-12 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 lg:w-6 lg:h-6 text-cyan-300" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-sm font-bold tracking-tight">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base lg:text-xl font-bold tracking-tight">
                   {isAr ? 'أثير جلاس AI' : 'AetherGlass Copilot'}
                 </h1>
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               </div>
-              <p className="text-[11px] text-white/75">
+              <p className="text-xs lg:text-sm text-white/75">
                 {isAr ? 'مساعد صوتي وفيديو ومدفوعات' : 'Voice AI, WebRTC & Fintech HUD'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                if (soundOn) {
-                  stopVoiceTour();
-                  setSoundOn(false);
-                } else {
-                  setSoundOn(true);
-                  speakText(isAr ? 'تم تفعيل الصوت' : 'Voice audio enabled', lang);
-                }
-              }}
+              onClick={toggleMute}
               aria-label="Toggle Voice Audio"
-              className="p-2 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
+              className="p-2.5 lg:p-3 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
             >
-              {soundOn ? (
-                <Volume2 className="w-3.5 h-3.5 text-emerald-300" />
+              {!muted ? (
+                <Volume2 className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" />
               ) : (
-                <VolumeX className="w-3.5 h-3.5 text-rose-300" />
+                <VolumeX className="w-4 h-4 lg:w-5 lg:h-5 text-rose-300" />
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => switchLanguage(isAr ? 'en' : 'ar')}
-              className="px-2.5 py-1.5 rounded-xl spatial-glass-pill border border-white/30 text-xs font-semibold flex items-center gap-1 hover:border-cyan-300"
+              onClick={() => handleLanguageChange(isAr ? 'en' : 'ar')}
+              className="px-3 py-2 lg:px-4 lg:py-2.5 rounded-xl spatial-glass-pill border border-white/30 text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:border-cyan-300"
             >
-              <Globe className="w-3.5 h-3.5 text-cyan-300" />
+              <Globe className="w-4 h-4 text-cyan-300" />
               {isAr ? 'EN' : 'عربي'}
             </button>
           </div>
         </header>
 
         {/* Mode Switcher: AI Concierge vs. Live WebRTC Video Room */}
-        <div className="relative z-10 grid grid-cols-2 gap-2 my-3">
+        <div className="relative z-10 grid grid-cols-2 gap-3 my-4">
           <button
             type="button"
-            onClick={() => {
-              playGlassChime(650);
-              setActiveView('chat');
-            }}
-            className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${
+            onClick={() => setActiveView('chat')}
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 transition ${
               activeView === 'chat'
                 ? 'bg-white text-slate-950 border-white shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
             }`}
           >
-            <MessageSquare className="w-3.5 h-3.5" />
+            <MessageSquare className="w-4 h-4" />
             {isAr ? 'المساعد الذكي والدفع' : 'AI & Checkout'}
           </button>
 
           <button
+            id="ag-webrtc"
             type="button"
             onClick={() => {
-              playGlassChime(760);
               setActiveView('webrtc');
-              speakText(
+              speakOnce(
                 isAr ? 'تم فتح غرفة الفيديو المباشرة' : 'Live WebRTC consultation room active.',
                 lang
               );
             }}
-            className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 transition ${
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 ${
               activeView === 'webrtc'
                 ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
-            }`}
+            } ${spotlightClass('ag-webrtc')}`}
           >
-            <Video className="w-3.5 h-3.5" />
+            <Video className="w-4 h-4" />
             {isAr ? 'غرفة فيديو WebRTC' : 'Live WebRTC Room'}
           </button>
         </div>
 
         {/* VIEW 1: LIVE WEBRTC VIDEO CONSULTATION ROOM */}
         {activeView === 'webrtc' ? (
-          <div className="relative z-10 space-y-3 my-1">
-            <div className="relative h-64 w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
+          <div className="relative z-10 space-y-4 my-1">
+            <div className="relative h-64 lg:h-96 w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
               {camActive && !camOff ? (
                 <video
                   ref={videoRef}
@@ -724,22 +763,20 @@ export default function AetherGlassCopilotPage() {
                 />
               ) : (
                 <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900/95 via-cyan-950/60 to-slate-950/95 px-4 text-center">
-                  {/* Animated Specialist Avatar + Live Audio Waveform */}
-                  <div className="relative mb-2.5">
-                    <div className="h-16 w-16 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-cyan-500/30">
-                      <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-sm font-extrabold text-cyan-200">
+                  <div className="relative mb-3">
+                    <div className="h-16 w-16 lg:h-20 lg:w-20 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-cyan-500/30">
+                      <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-base lg:text-lg font-extrabold text-cyan-200">
                         AR
                       </div>
                     </div>
                     <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-emerald-400 border-2 border-slate-950" />
                   </div>
 
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs lg:text-base font-bold text-white">
                     {isAr ? 'جلسة استشارة مباشرة • صوت HD' : 'Live Specialist Stream • HD Audio'}
                   </div>
 
-                  {/* Animated Voice Waveform Bars */}
-                  <div className="flex items-end justify-center gap-1 h-4 my-2">
+                  <div className="flex items-end justify-center gap-1 h-5 my-2.5">
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
                     <span className="w-1 bg-emerald-300 rounded-full animate-bounce h-4" />
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-3" />
@@ -747,34 +784,32 @@ export default function AetherGlassCopilotPage() {
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
                   </div>
 
-                  {camError && <p className="text-[10px] text-amber-200/90 max-w-xs mb-1.5">{camError}</p>}
+                  {camError && <p className="text-xs text-amber-200/90 max-w-sm mb-2">{camError}</p>}
 
                   {!camOff && (
                     <button
                       type="button"
                       onClick={startCamera}
-                      className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-[11px] font-semibold text-cyan-100 flex items-center gap-1.5 transition"
+                      className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-xs lg:text-sm font-semibold text-cyan-100 flex items-center gap-1.5 transition"
                     >
-                      <Camera className="w-3.5 h-3.5" />
+                      <Camera className="w-4 h-4" />
                       {isAr ? 'تشغيل الكاميرا الأمامية' : 'Enable Front Camera'}
                     </button>
                   )}
                 </div>
               )}
 
-              {/* Live Call HUD Overlay */}
-              <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between text-[11px]">
-                <span className="px-2.5 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
+              <div className="absolute top-3 inset-x-3 flex items-center justify-between text-xs lg:text-sm">
+                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
                   LIVE • {formatTimer(callSeconds)}
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
+                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
                   ROOM: SALAM-804
                 </span>
               </div>
 
-              {/* Remote Specialist Picture-in-Picture Card */}
-              <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1.5 rounded-xl bg-black/70 border border-white/25 text-[10px]">
+              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/70 border border-white/25 text-xs">
                 <div className="font-bold text-cyan-200">
                   {isAr ? 'المهندس: عبد الرحيم' : 'Lead Eng: Abdel Rahim'}
                 </div>
@@ -782,26 +817,21 @@ export default function AetherGlassCopilotPage() {
               </div>
             </div>
 
-            {/* WebRTC Controls */}
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-3.5">
               <button
                 type="button"
-                onClick={() => {
-                  playGlassChime(600);
-                  setMicMuted((m) => !m);
-                }}
+                onClick={() => setMicMuted((m) => !m)}
                 aria-label="Toggle Microphone"
-                className={`p-3 rounded-2xl border transition ${
+                className={`p-3.5 rounded-2xl border transition ${
                   micMuted ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
                 }`}
               >
-                {micMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {micMuted ? <MicOff className="w-4 h-4 lg:w-5 lg:h-5" /> : <Mic className="w-4 h-4 lg:w-5 lg:h-5" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  playGlassChime(600);
                   if (!camActive && camOff) {
                     setCamOff(false);
                     startCamera();
@@ -810,20 +840,17 @@ export default function AetherGlassCopilotPage() {
                   }
                 }}
                 aria-label="Toggle Camera"
-                className={`p-3 rounded-2xl border transition ${
+                className={`p-3.5 rounded-2xl border transition ${
                   camOff ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
                 }`}
               >
-                {camOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+                {camOff ? <VideoOff className="w-4 h-4 lg:w-5 lg:h-5" /> : <Video className="w-4 h-4 lg:w-5 lg:h-5" />}
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  playGlassChime(440);
-                  setActiveView('chat');
-                }}
-                className="px-4 py-3 rounded-2xl bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg"
+                onClick={() => setActiveView('chat')}
+                className="px-5 py-3.5 rounded-2xl bg-rose-500 text-white font-bold text-xs lg:text-sm flex items-center gap-2 shadow-lg"
               >
                 <PhoneOff className="w-4 h-4" />
                 {isAr ? 'إنهاء المكالمة' : 'End Call'}
@@ -832,15 +859,15 @@ export default function AetherGlassCopilotPage() {
           </div>
         ) : (
           /* VIEW 2: AI CONCIERGE & INSTANT CHECKOUT */
-          <>
-            <div className="relative z-10 h-60 overflow-y-auto glass-scroll space-y-2.5 pr-1 my-1">
+          <div id="ag-checkout" className={`relative z-10 p-1.5 ${spotlightClass('ag-checkout')}`}>
+            <div className="h-64 lg:h-80 overflow-y-auto glass-scroll space-y-3 pr-1 my-1">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs lg:text-sm leading-relaxed border ${
                       msg.sender === 'user'
                         ? 'bg-cyan-400/30 border-cyan-200/50 text-white'
                         : 'spatial-glass-pane border-white/25 text-white'
@@ -849,13 +876,13 @@ export default function AetherGlassCopilotPage() {
                     <p>{msg.text}</p>
 
                     {msg.actionCard && (
-                      <div className="mt-2.5 rounded-xl bg-black/45 border border-white/25 p-3 space-y-2">
+                      <div className="mt-3 rounded-xl bg-black/45 border border-white/25 p-3.5 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="font-bold text-white text-xs">{msg.actionCard.title}</div>
-                            <div className="text-[10px] text-white/75">{msg.actionCard.subtitle}</div>
+                            <div className="font-bold text-white text-xs lg:text-sm">{msg.actionCard.title}</div>
+                            <div className="text-[11px] lg:text-xs text-white/75">{msg.actionCard.subtitle}</div>
                           </div>
-                          <span className="text-sm font-extrabold text-emerald-300">
+                          <span className="text-sm lg:text-base font-extrabold text-emerald-300">
                             {msg.actionCard.amount}
                           </span>
                         </div>
@@ -864,7 +891,7 @@ export default function AetherGlassCopilotPage() {
                           type="button"
                           disabled={msg.actionCard.paid}
                           onClick={() => handlePayCard(msg.id)}
-                          className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                          className={`w-full py-2.5 px-3 rounded-lg text-xs lg:text-sm font-bold flex items-center justify-center gap-1.5 transition ${
                             msg.actionCard.paid
                               ? 'bg-emerald-500/35 border border-emerald-300 text-emerald-100'
                               : 'bg-white text-slate-950 hover:bg-cyan-100'
@@ -872,16 +899,16 @@ export default function AetherGlassCopilotPage() {
                         >
                           {msg.actionCard.paid ? (
                             <>
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-4 h-4" />
                               {isAr ? 'تمت التسوية بنجاح' : 'Settled via Webhook ✓'}
                             </>
                           ) : (
                             <>
-                              <CreditCard className="w-3.5 h-3.5" />
+                              <CreditCard className="w-4 h-4" />
                               {isAr
                                 ? `ادفع الآن (${msg.actionCard.gateway})`
                                 : `1-Tap Pay (${msg.actionCard.gateway})`}
-                              <ArrowUpRight className="w-3.5 h-3.5" />
+                              <ArrowUpRight className="w-4 h-4" />
                             </>
                           )}
                         </button>
@@ -892,19 +919,19 @@ export default function AetherGlassCopilotPage() {
                       <button
                         type="button"
                         onClick={() => setActiveView('webrtc')}
-                        className="mt-2.5 w-full py-2 px-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-cyan-300"
+                        className="mt-3 w-full py-2.5 px-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs lg:text-sm flex items-center justify-center gap-1.5 hover:bg-cyan-300"
                       >
-                        <Video className="w-3.5 h-3.5" />
+                        <Video className="w-4 h-4" />
                         {isAr ? 'انضم لغرفة الفيديو الآن' : `Join Live Room (${msg.videoInvite.roomCode})`}
                       </button>
                     )}
                   </div>
-                  <span className="text-[10px] text-white/55 mt-1 px-1">{msg.timestamp}</span>
+                  <span className="text-[10px] lg:text-xs text-white/55 mt-1 px-1">{msg.timestamp}</span>
                 </div>
               ))}
 
               {isTyping && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl spatial-glass-pane border border-white/20 text-[11px] text-cyan-200">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl spatial-glass-pane border border-white/20 text-xs text-cyan-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce" />
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:120ms]" />
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:240ms]" />
@@ -914,7 +941,7 @@ export default function AetherGlassCopilotPage() {
             </div>
 
             {/* Quick Intent Chips */}
-            <div className="relative z-10 flex items-center gap-1.5 overflow-x-auto py-2">
+            <div className="flex items-center gap-2 overflow-x-auto py-2.5">
               <button
                 type="button"
                 onClick={() =>
@@ -923,7 +950,7 @@ export default function AetherGlassCopilotPage() {
                     'pay'
                   )
                 }
-                className="shrink-0 px-2.5 py-1 rounded-full text-[11px] spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '💳 دفع فوري' : '💳 Instant Checkout'}
               </button>
@@ -935,7 +962,7 @@ export default function AetherGlassCopilotPage() {
                     'book'
                   )
                 }
-                className="shrink-0 px-2.5 py-1 rounded-full text-[11px] spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '📹 حجز WebRTC' : '📹 WebRTC Video'}
               </button>
@@ -947,25 +974,25 @@ export default function AetherGlassCopilotPage() {
                     'audit'
                   )
                 }
-                className="shrink-0 px-2.5 py-1 rounded-full text-[11px] spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '🛡️ سجل التدقيق' : '🛡️ RLS Audit'}
               </button>
             </div>
 
             {/* Input Bar */}
-            <form onSubmit={handleSend} className="relative z-10 mt-1 flex items-center gap-2">
+            <form onSubmit={handleSend} className="mt-1.5 flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleVoicePulse}
                 aria-label="Voice Command"
-                className={`p-2.5 rounded-2xl border transition shrink-0 ${
+                className={`p-3 rounded-2xl border transition shrink-0 ${
                   listening
                     ? 'bg-rose-500/50 border-rose-300 text-white animate-pulse'
                     : 'spatial-glass-pill border-white/30 text-cyan-200 hover:border-cyan-300'
                 }`}
               >
-                <Mic className="w-4 h-4" />
+                <Mic className="w-4 h-4 lg:w-5 lg:h-5" />
               </button>
 
               <input
@@ -975,28 +1002,97 @@ export default function AetherGlassCopilotPage() {
                 placeholder={
                   isAr ? 'اكتب أمراً للمساعد الذكي...' : 'Ask AI concierge or trigger payment...'
                 }
-                className="flex-1 rounded-2xl bg-black/25 border border-white/25 px-3.5 py-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
+                className="flex-1 rounded-2xl bg-black/25 border border-white/25 px-4 py-3 text-xs lg:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
               />
 
               <button
                 type="submit"
                 aria-label="Send"
-                className="p-2.5 rounded-2xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
+                className="p-3 rounded-2xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 lg:w-5 lg:h-5" />
               </button>
             </form>
-          </>
+          </div>
         )}
 
         {/* Studio Attribution Footer */}
-        <footer className="relative z-10 mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[10px] text-white/70">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3 h-3 text-emerald-300" />
+        <footer className="relative z-10 mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-white/70">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-300" />
             Salam Digital Studio • Next.js 15
           </span>
-          <span className="font-mono text-cyan-200">{fps} FPS • HUD</span>
+          <span className="font-mono text-cyan-200">{xrayMode ? `${fps} FPS` : '60FPS'} • HUD</span>
         </footer>
+      </div>
+
+      {/* Exact Bottom Guided Tour Dock from upwork-demo-engine */}
+      <div className="fixed bottom-4 inset-x-4 z-50 max-w-lg mx-auto">
+        {tourActive && activeStep ? (
+          <div className="bg-slate-900/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  {isAr ? 'جولة المنصة' : 'PLATFORM TOUR'} • {tourIndex + 1}{' '}
+                  {isAr ? 'من' : 'OF'} {TOUR_STEPS.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleMute}
+                className="text-xs px-2.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:border-amber-400"
+              >
+                {muted ? (isAr ? 'تشغيل الصوت' : 'Unmute') : isAr ? 'كتم الصوت' : 'Mute'}
+              </button>
+            </div>
+            <div className="text-sm font-bold text-white mb-1">{activeStep.title[lang]}</div>
+            <p className="text-xs text-slate-300 leading-relaxed mb-3">{activeStep.script[lang]}</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={tourIndex === 0}
+                  onClick={() => playTourStep(tourIndex - 1, lang)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 disabled:opacity-40"
+                >
+                  {isAr ? 'السابق →' : '← Back'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => playTourStep(tourIndex + 1, lang)}
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300"
+                >
+                  {tourIndex === TOUR_STEPS.length - 1
+                    ? isAr
+                      ? 'إنهاء ✓'
+                      : 'Finish ✓'
+                    : isAr
+                      ? '← التالي'
+                      : 'Next →'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={stopTour}
+                className="text-xs text-slate-400 hover:text-white underline"
+              >
+                {isAr ? 'إغلاق الجولة' : 'End Tour'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => playTourStep(0, lang)}
+              className="px-6 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm shadow-xl shadow-amber-500/25 transition flex items-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              {isAr ? 'جولة صوتية تفاعلية' : 'Guided Voice Tour'}
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
