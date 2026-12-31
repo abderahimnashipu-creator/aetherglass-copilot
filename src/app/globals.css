@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: var(--font-inter), var(--font-arabic), system-ui, -apple-system, sans-serif;
+  }
+
+  [dir='rtl'] {
+    font-family: var(--font-arabic), var(--font-inter), system-ui, sans-serif;
+  }
+}
+
+/* Spatial Glass Refraction & Specular Edge Shaders */
+.spatial-glass-chassis {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  box-shadow:
+    0 30px 70px -15px rgba(0, 0, 0, 0.65),
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.12),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.22);
+}
+
+.spatial-glass-pane {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+.spatial-glass-pill {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0px) scale(1.06);
+  }
+}
+
+.animate-ambient-orb {
+  animation: floatSlow 11s ease-in-out infinite;
+}
+
+/* Custom sleek scrollbar inside glass chat viewport */
+.glass-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
