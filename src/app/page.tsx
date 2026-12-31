@@ -10,6 +10,7 @@ import {
   Cpu,
   CreditCard,
   Globe,
+  Layers,
   MessageSquare,
   Mic,
   MicOff,
@@ -101,8 +102,8 @@ const TOUR_STEPS: TourStep[] = [
       ar: 'الزجاج الشفاف والضبابي',
     },
     script: {
-      en: 'Welcome to AetherGlass Copilot by Salam Digital Studio. Use the highlighted controls at the top to switch between Clear transparent glass and Frosted mode.',
-      ar: 'مرحباً بكم في أثير جلاس من تطوير سلام ديجيتال ستوديو. استخدم الأزرار المضيئة بالأعلى للتبديل بين الزجاج الشفاف والضبابي.',
+      en: 'Welcome to AetherGlass Copilot by Salam Digital Studio. Use the top bar to switch between Clear transparent glass and Frosted mode.',
+      ar: 'مرحباً بكم في أثير جلاس من تطوير سلام ديجيتال ستوديو. استخدم الأزرار بالأعلى للتبديل بين الزجاج الشفاف والضبابي.',
     },
   },
   {
@@ -112,7 +113,7 @@ const TOUR_STEPS: TourStep[] = [
       ar: 'التبديل الفوري بين العربية والإنجليزية',
     },
     script: {
-      en: 'Tap Arabic at the top right to flip the entire spatial interface right-to-left, or toggle voice narration anytime.',
+      en: 'Tap Arabic at the top right to flip the entire workspace right-to-left, or toggle voice narration anytime.',
       ar: 'اضغط على زر اللغة في الأعلى للتبديل الفوري بين العربية والإنجليزية مع دعم كامل للاتجاه من اليمين إلى اليسار.',
     },
   },
@@ -123,19 +124,19 @@ const TOUR_STEPS: TourStep[] = [
       ar: 'غرفة الفيديو المباشرة WebRTC',
     },
     script: {
-      en: 'Switch to the highlighted Live WebRTC Room tab to test real-time encrypted video consultations directly in your browser.',
-      ar: 'انتقل إلى تبويب غرفة الفيديو المباشرة المضيء لبدء مكالمات استشارية مشفرة بالكامل داخل المتصفح.',
+      en: 'Switch to Live WebRTC Room to test real-time encrypted video consultations directly inside the workspace.',
+      ar: 'انتقل إلى غرفة الفيديو المباشرة لبدء مكالمات استشارية مشفرة بالكامل داخل المتصفح.',
     },
   },
   {
     targetId: 'ag-checkout',
     title: {
-      en: 'AI Concierge & 1-Tap Stripe / PayTabs Checkout',
-      ar: 'المساعد الذكي والدفع الفوري',
+      en: 'AI Concierge & Live Webhook Settlement',
+      ar: 'المساعد الذكي وتسوية المدفوعات',
     },
     script: {
-      en: 'Inside AI and Checkout, customers can generate an instant payment card and settle invoices via idempotent Stripe or PayTabs webhooks.',
-      ar: 'داخل المساعد الذكي والدفع يمكن للعملاء إنشاء بطاقة دفع فورية وإتمام التسوية عبر سترايب أو بيتابس.',
+      en: 'Generate instant Stripe or PayTabs payment cards and inspect live webhook payloads in the right-hand telemetry panel.',
+      ar: 'أنشئ بطاقات دفع فورية عبر سترايب أو بيتابس وراقب سجلات التسوية الحية في لوحة النظام.',
     },
   },
 ];
@@ -145,7 +146,7 @@ const INITIAL_MESSAGES: Record<Lang, ChatMessage[]> = {
     {
       id: 'm1',
       sender: 'ai',
-      text: 'AetherGlass Copilot ready. Tap "Guided Voice Tour" below to hear a walkthrough, or test instant checkout and live WebRTC video.',
+      text: 'AetherGlass Copilot ready. Tap "Guided Voice Tour" below for a walkthrough, or test instant checkout and live WebRTC video.',
       timestamp: 'Just now',
     },
   ],
@@ -177,7 +178,6 @@ function pickNaturalVoice(voices: SpeechSynthesisVoice[], lang: Lang): SpeechSyn
   return matching[0];
 }
 
-// Lightweight 60fps Fireworks Canvas shining through the Clear Transparent Glass
 function FireworksCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -212,10 +212,10 @@ function FireworksCanvas() {
 
     const spawnBurst = (cx: number, cy: number) => {
       const color = colors[Math.floor(Math.random() * colors.length)];
-      const count = 36;
+      const count = 34;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-        const speed = 1.6 + Math.random() * 3.4;
+        const speed = 1.6 + Math.random() * 3.2;
         particles.push({
           x: cx,
           y: cy,
@@ -223,20 +223,19 @@ function FireworksCanvas() {
           vy: Math.sin(angle) * speed,
           alpha: 1,
           color,
-          size: 1.8 + Math.random() * 1.8,
+          size: 1.8 + Math.random() * 1.6,
         });
       }
     };
 
-    // Initial celebratory bursts
-    spawnBurst(width * 0.25, height * 0.28);
-    spawnBurst(width * 0.75, height * 0.24);
+    spawnBurst(width * 0.22, height * 0.25);
+    spawnBurst(width * 0.78, height * 0.22);
 
     const burstTimer = setInterval(() => {
       const rx = width * (0.15 + Math.random() * 0.7);
       const ry = height * (0.14 + Math.random() * 0.45);
       spawnBurst(rx, ry);
-    }, 1500);
+    }, 1600);
 
     let rafId: number;
     const render = () => {
@@ -246,7 +245,7 @@ function FireworksCanvas() {
         const p = particles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.035; // gentle gravity
+        p.vy += 0.035;
         p.vx *= 0.985;
         p.vy *= 0.985;
         p.alpha -= 0.014;
@@ -289,7 +288,7 @@ export default function AetherGlassCopilotPage() {
   const [activeView, setActiveView] = useState<ActiveView>('chat');
   const [xrayMode, setXrayMode] = useState<boolean>(false);
 
-  // Exact Tour State & Refs from upwork-demo-engine
+  // Tour state & refs
   const [tourActive, setTourActive] = useState<boolean>(false);
   const [tourIndex, setTourIndex] = useState<number>(0);
   const [muted, setMuted] = useState<boolean>(false);
@@ -300,6 +299,7 @@ export default function AetherGlassCopilotPage() {
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES.en);
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
+  const [settledCount, setSettledCount] = useState<number>(1);
 
   const [lastEventJson, setLastEventJson] = useState<string>(
     '{"event":"system.ready","rls":"enforced","edge_ms":18}'
@@ -613,6 +613,7 @@ export default function AetherGlassCopilotPage() {
         m.id === id && m.actionCard ? { ...m, actionCard: { ...m.actionCard, paid: true } } : m
       )
     );
+    setSettledCount((c) => c + 1);
     setLastEventJson(
       '{"event":"payment_intent.succeeded","idempotency_key":"evt_99482a","http_status":200}'
     );
@@ -647,497 +648,543 @@ export default function AetherGlassCopilotPage() {
     <main
       dir={isAr ? 'rtl' : 'ltr'}
       style={{ background: activeScene.bgStyle }}
-      className="relative min-h-screen w-full flex flex-col items-center justify-center px-4 pt-6 pb-52 lg:px-10 lg:pt-10 lg:pb-60 transition-colors duration-700 overflow-x-hidden"
+      className="relative min-h-screen w-full px-4 pt-5 pb-48 md:px-8 md:pt-8 transition-colors duration-700 overflow-x-hidden"
     >
       {/* Celebratory Fireworks Shining Through the Transparent Glass */}
       <FireworksCanvas />
 
       {/* Ambient Background Depth Orbs & Architectural Grid */}
       <div
-        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 lg:h-[36rem] lg:w-[36rem] rounded-full blur-2xl ${activeScene.orbA}`}
+        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 md:h-[28rem] md:w-[28rem] rounded-full blur-2xl ${activeScene.orbA}`}
       />
       <div
-        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 lg:h-[38rem] lg:w-[38rem] rounded-full blur-2xl ${activeScene.orbB}`}
+        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 md:h-[30rem] md:w-[30rem] rounded-full blur-2xl ${activeScene.orbB}`}
       />
       <div
         className="pointer-events-none absolute inset-0 opacity-35"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px)',
-          backgroundSize: '42px 42px',
+          backgroundSize: '40px 40px',
         }}
       />
-      <div className="pointer-events-none absolute inset-x-6 top-1/3 h-40 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
 
-      {/* Top Glass & Scene Controls (Full-Scale on Desktop Mode) */}
-      <div
-        id="ag-optics"
-        className={`relative z-20 w-full max-w-[460px] lg:max-w-[92vw] xl:max-w-5xl mb-4 p-2.5 lg:p-3.5 space-y-2.5 ${spotlightClass(
-          'ag-optics'
-        )}`}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 rounded-full spatial-glass-pill border border-white/25">
+      {/* Unified SaaS Container (Matches upwork-demo-engine max-w-6xl proportions) */}
+      <div className="relative z-10 max-w-md md:max-w-6xl mx-auto space-y-4">
+        {/* Top Controls Bar (Same horizontal SaaS toolbar structure as upwork-demo-engine) */}
+        <div
+          id="ag-optics"
+          className={`flex flex-wrap items-center justify-between gap-2 p-2 rounded-2xl spatial-glass-pill border border-white/20 ${spotlightClass(
+            'ag-optics'
+          )}`}
+        >
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setGlassStyle('crystal')}
-              className={`px-4 py-1.5 lg:px-6 lg:py-2.5 rounded-full text-xs lg:text-lg font-semibold transition ${
-                glassStyle === 'crystal' ? 'bg-white text-slate-950' : 'text-white/80'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                glassStyle === 'crystal' ? 'bg-white text-slate-950 shadow-sm' : 'text-white/80 hover:text-white'
               }`}
             >
-              {isAr ? 'شفاف' : 'Clear'}
+              {isAr ? 'زجاج شفاف' : 'Clear Glass'}
             </button>
             <button
               type="button"
               onClick={() => setGlassStyle('frosted')}
-              className={`px-4 py-1.5 lg:px-6 lg:py-2.5 rounded-full text-xs lg:text-lg font-semibold transition ${
-                glassStyle === 'frosted' ? 'bg-white text-slate-950' : 'text-white/80'
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                glassStyle === 'frosted' ? 'bg-white text-slate-950 shadow-sm' : 'text-white/80 hover:text-white'
               }`}
             >
               {isAr ? 'ضبابي' : 'Frosted'}
             </button>
           </div>
 
+          <div className="flex items-center gap-1">
+            {(Object.keys(SCENES) as SceneKey[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setScene(key)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
+                  scene === key ? 'bg-white/25 text-white font-semibold' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                {isAr ? SCENES[key].labelAr : SCENES[key].labelEn}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={() => setXrayMode((v) => !v)}
-            className={`px-4 py-1.5 lg:px-6 lg:py-2.5 rounded-full text-xs lg:text-lg font-mono font-semibold border transition flex items-center gap-2 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition flex items-center gap-1.5 ${
               xrayMode
                 ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100'
-                : 'spatial-glass-pill border-white/25 text-white/85'
+                : 'bg-white/10 border-white/20 text-white/85 hover:border-white/40'
             }`}
           >
-            <Cpu className="w-4 h-4 lg:w-5 lg:h-5" />
-            X-RAY
+            <Cpu className="w-3.5 h-3.5" />
+            DEV X-RAY
           </button>
         </div>
 
-        {/* 4 Ambient Backdrop Pills (Studio Desk | Prism | Riyadh Dusk | Arctic) */}
-        <div className="flex items-center justify-between gap-2 p-1 rounded-full spatial-glass-pill border border-white/20">
-          {(Object.keys(SCENES) as SceneKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setScene(key)}
-              className={`flex-1 py-1.5 lg:py-2.5 rounded-full text-xs lg:text-lg font-medium transition ${
-                scene === key ? 'bg-white/25 text-white font-semibold' : 'text-white/70 hover:text-white'
-              }`}
-            >
-              {isAr ? SCENES[key].labelAr : SCENES[key].labelEn}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Responsive Spatial Glass Device Chassis (Expands cleanly in Chrome Desktop Site & Monitors) */}
-      <div
-        ref={chassisRef}
-        onMouseMove={(e) => updateGlintFromCoords(e.clientX, e.clientY)}
-        onMouseLeave={() => setGlint({ gx: 35, gy: 20 })}
-        className={`relative z-10 w-full max-w-[460px] lg:max-w-[92vw] xl:max-w-5xl rounded-[2.2rem] lg:rounded-[2.8rem] border p-4 sm:p-6 lg:p-10 flex flex-col justify-between transition-colors duration-300 ${
-          glassStyle === 'crystal' ? 'crystal-glass-chassis' : 'spatial-glass-chassis'
-        } ${xrayMode ? 'border-cyan-300 ring-2 ring-cyan-400/40' : 'border-white/35'}`}
-      >
-        {/* Dynamic Specular Glass Glint */}
+        {/* Main Spatial Glass Workspace Frame */}
         <div
-          className="pointer-events-none absolute inset-0 rounded-[2.2rem] lg:rounded-[2.8rem] opacity-55"
-          style={{
-            background: `radial-gradient(circle at ${glint.gx}% ${glint.gy}%, rgba(255,255,255,0.32), transparent 55%)`,
-          }}
-        />
-
-        {/* Engineer DEV X-RAY Live Telemetry + Signed Webhook Payload Stream */}
-        {xrayMode && (
-          <div className="relative z-20 mb-5 rounded-2xl bg-slate-950/90 border border-cyan-400/60 p-4 lg:p-5 font-mono text-xs lg:text-base text-cyan-200 space-y-2.5">
-            <div className="flex items-center justify-between text-cyan-300 font-bold">
-              <span className="flex items-center gap-2">
-                <Activity className="w-4 h-4 lg:w-5 lg:h-5" /> ENGINEER X-RAY TELEMETRY
-              </span>
-              <span className="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">{fps} FPS</span>
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] lg:text-sm text-white/85">
-              <div>Glass: {glassStyle === 'crystal' ? 'blur(3px)' : 'blur(22px)'}</div>
-              <div>Dir: {isAr ? 'RTL (ar-SA)' : 'LTR (en-US)'}</div>
-              <div>Audio: Sync SpeechSynthesis</div>
-              <div>FX: 60FPS Fireworks Canvas</div>
-            </div>
-            <div className="pt-2 border-t border-cyan-500/30 text-[11px] lg:text-sm text-emerald-300 flex items-start gap-2 break-all">
-              <Code2 className="w-4 h-4 lg:w-5 lg:h-5 shrink-0 mt-0.5 text-cyan-300" />
-              <span>{lastEventJson}</span>
-            </div>
-          </div>
-        )}
-
-        {/* HUD Top Header */}
-        <header
-          id="ag-header"
-          className={`relative z-10 flex items-center justify-between gap-3 p-2.5 lg:p-3.5 pb-4 lg:pb-6 border-b border-white/20 ${spotlightClass(
-            'ag-header'
-          )}`}
+          ref={chassisRef}
+          onMouseMove={(e) => updateGlintFromCoords(e.clientX, e.clientY)}
+          onMouseLeave={() => setGlint({ gx: 35, gy: 20 })}
+          className={`relative rounded-3xl border p-4 sm:p-6 transition-colors duration-300 ${
+            glassStyle === 'crystal' ? 'crystal-glass-chassis' : 'spatial-glass-chassis'
+          } ${xrayMode ? 'border-cyan-300 ring-2 ring-cyan-400/40' : 'border-white/30'}`}
         >
-          <div className="flex items-center gap-3.5">
-            <div className="h-10 w-10 lg:h-16 lg:w-16 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 lg:w-8 lg:h-8 text-cyan-300" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-base lg:text-3xl font-bold tracking-tight">
-                  {isAr ? 'أثير جلاس AI' : 'AetherGlass Copilot'}
-                </h1>
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
-              <p className="text-xs lg:text-lg text-white/75 mt-0.5">
-                {isAr ? 'مساعد صوتي وفيديو ومدفوعات' : 'Voice AI, WebRTC & Fintech HUD'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label="Toggle Voice Audio"
-              className="p-2.5 lg:p-4 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
-            >
-              {!muted ? (
-                <Volume2 className="w-4 h-4 lg:w-6 lg:h-6 text-emerald-300" />
-              ) : (
-                <VolumeX className="w-4 h-4 lg:w-6 lg:h-6 text-rose-300" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleLanguageChange(isAr ? 'en' : 'ar')}
-              className="px-3.5 py-2 lg:px-5 lg:py-3.5 rounded-xl spatial-glass-pill border border-white/30 text-xs lg:text-lg font-semibold flex items-center gap-2 hover:border-cyan-300"
-            >
-              <Globe className="w-4 h-4 lg:w-5 lg:h-5 text-cyan-300" />
-              {isAr ? 'EN' : 'عربي'}
-            </button>
-          </div>
-        </header>
-
-        {/* Mode Switcher: AI Concierge vs. Live WebRTC Video Room */}
-        <div className="relative z-10 grid grid-cols-2 gap-3.5 my-4 lg:my-6">
-          <button
-            type="button"
-            onClick={() => setActiveView('chat')}
-            className={`py-2.5 lg:py-4 px-4 rounded-xl lg:rounded-2xl text-xs lg:text-lg font-bold border flex items-center justify-center gap-2.5 transition ${
-              activeView === 'chat'
-                ? 'bg-white text-slate-950 border-white shadow-md'
-                : 'spatial-glass-pane border-white/25 text-white/85'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4 lg:w-5 lg:h-5" />
-            {isAr ? 'المساعد الذكي والدفع' : 'AI & Checkout'}
-          </button>
-
-          <button
-            id="ag-webrtc"
-            type="button"
-            onClick={() => {
-              setActiveView('webrtc');
-              speakOnce(
-                isAr ? 'تم فتح غرفة الفيديو المباشرة' : 'Live WebRTC consultation room active.',
-                lang
-              );
+          {/* Specular Glint */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-3xl opacity-50"
+            style={{
+              background: `radial-gradient(circle at ${glint.gx}% ${glint.gy}%, rgba(255,255,255,0.28), transparent 55%)`,
             }}
-            className={`py-2.5 lg:py-4 px-4 rounded-xl lg:rounded-2xl text-xs lg:text-lg font-bold border flex items-center justify-center gap-2.5 ${
-              activeView === 'webrtc'
-                ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
-                : 'spatial-glass-pane border-white/25 text-white/85'
-            } ${spotlightClass('ag-webrtc')}`}
+          />
+
+          {/* Workspace Header Bar (Matches upwork-demo-engine header layout) */}
+          <header
+            id="ag-header"
+            className={`relative z-10 flex flex-wrap items-center justify-between gap-3 p-2 pb-4 border-b border-white/20 ${spotlightClass(
+              'ag-header'
+            )}`}
           >
-            <Video className="w-4 h-4 lg:w-5 lg:h-5" />
-            {isAr ? 'غرفة فيديو WebRTC' : 'Live WebRTC Room'}
-          </button>
-        </div>
-
-        {/* VIEW 1: LIVE WEBRTC VIDEO CONSULTATION ROOM */}
-        {activeView === 'webrtc' ? (
-          <div className="relative z-10 space-y-4 my-1">
-            <div className="relative h-64 lg:h-[460px] w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
-              {camActive && !camOff ? (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="h-full w-full object-cover scale-x-[-1]"
-                />
-              ) : (
-                <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900/95 via-cyan-950/60 to-slate-950/95 px-4 text-center">
-                  <div className="relative mb-3">
-                    <div className="h-16 w-16 lg:h-24 lg:w-24 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-cyan-500/30">
-                      <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-base lg:text-2xl font-extrabold text-cyan-200">
-                        AR
-                      </div>
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-emerald-400 border-2 border-slate-950" />
-                  </div>
-
-                  <div className="text-xs lg:text-xl font-bold text-white">
-                    {isAr ? 'جلسة استشارة مباشرة • صوت HD' : 'Live Specialist Stream • HD Audio'}
-                  </div>
-
-                  <div className="flex items-end justify-center gap-1.5 h-6 my-3">
-                    <span className="w-1.5 bg-cyan-300 rounded-full animate-pulse h-3" />
-                    <span className="w-1.5 bg-emerald-300 rounded-full animate-bounce h-6" />
-                    <span className="w-1.5 bg-cyan-300 rounded-full animate-pulse h-4" />
-                    <span className="w-1.5 bg-emerald-300 rounded-full animate-bounce h-6 [animation-delay:150ms]" />
-                    <span className="w-1.5 bg-cyan-300 rounded-full animate-pulse h-3" />
-                  </div>
-
-                  {camError && <p className="text-xs lg:text-base text-amber-200/90 max-w-md mb-2.5">{camError}</p>}
-
-                  {!camOff && (
-                    <button
-                      type="button"
-                      onClick={startCamera}
-                      className="px-4 py-2 lg:px-6 lg:py-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-xs lg:text-base font-semibold text-cyan-100 flex items-center gap-2 transition"
-                    >
-                      <Camera className="w-4 h-4 lg:w-5 lg:h-5" />
-                      {isAr ? 'تشغيل الكاميرا الأمامية' : 'Enable Front Camera'}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div className="absolute top-3.5 inset-x-3.5 flex items-center justify-between text-xs lg:text-base">
-                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-ping" />
-                  LIVE • {formatTimer(callSeconds)}
-                </span>
-                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
-                  ROOM: SALAM-804
-                </span>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
+                <Sparkles className="w-5 h-5 text-cyan-300" />
               </div>
-
-              <div className="absolute bottom-3.5 right-3.5 px-3.5 py-2 rounded-xl bg-black/70 border border-white/25 text-xs lg:text-sm">
-                <div className="font-bold text-cyan-200">
-                  {isAr ? 'المهندس: عبد الرحيم' : 'Lead Eng: Abdel Rahim'}
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-base md:text-lg font-bold tracking-tight">
+                    {isAr ? 'أثير جلاس AI' : 'AetherGlass Copilot'}
+                  </h1>
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded bg-white/10 text-cyan-200 border border-white/15">
+                    Spatial Voice AI + WebRTC + Fintech
+                  </span>
                 </div>
-                <div className="text-emerald-300">WebRTC • 18ms RTT</div>
+                <p className="text-xs text-white/75">
+                  {isAr
+                    ? 'واجهة زجاجية شفافة للمساعد الذكي والمكالمات المباشرة والدفع الفوري'
+                    : 'Transparent Spatial Glass Workspace for AI Concierge, WebRTC & Instant Settlements'}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setMicMuted((m) => !m)}
-                aria-label="Toggle Microphone"
-                className={`p-3.5 lg:p-4 rounded-2xl border transition ${
-                  micMuted ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
-                }`}
+                onClick={toggleMute}
+                aria-label="Toggle Voice Audio"
+                className="p-2 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
               >
-                {micMuted ? <MicOff className="w-5 h-5 lg:w-6 lg:h-6" /> : <Mic className="w-5 h-5 lg:w-6 lg:h-6" />}
+                {!muted ? (
+                  <Volume2 className="w-4 h-4 text-emerald-300" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-rose-300" />
+                )}
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  if (!camActive && camOff) {
-                    setCamOff(false);
-                    startCamera();
-                  } else {
-                    setCamOff((c) => !c);
-                  }
-                }}
-                aria-label="Toggle Camera"
-                className={`p-3.5 lg:p-4 rounded-2xl border transition ${
-                  camOff ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
-                }`}
+                onClick={() => handleLanguageChange(isAr ? 'en' : 'ar')}
+                className="px-3 py-1.5 rounded-xl spatial-glass-pill border border-white/30 text-xs font-semibold flex items-center gap-1.5 hover:border-cyan-300"
               >
-                {camOff ? <VideoOff className="w-5 h-5 lg:w-6 lg:h-6" /> : <Video className="w-5 h-5 lg:w-6 lg:h-6" />}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveView('chat')}
-                className="px-5 py-3.5 lg:px-7 lg:py-4 rounded-2xl bg-rose-500 text-white font-bold text-xs lg:text-base flex items-center gap-2 shadow-lg"
-              >
-                <PhoneOff className="w-4 h-4 lg:w-5 lg:h-5" />
-                {isAr ? 'إنهاء المكالمة' : 'End Call'}
+                <Globe className="w-3.5 h-3.5 text-cyan-300" />
+                {isAr ? 'EN' : 'عربي'}
               </button>
             </div>
-          </div>
-        ) : (
-          /* VIEW 2: AI CONCIERGE & INSTANT CHECKOUT */
-          <div id="ag-checkout" className={`relative z-10 p-2 ${spotlightClass('ag-checkout')}`}>
-            <div className="h-64 lg:h-[420px] overflow-y-auto glass-scroll space-y-3.5 pr-1 my-1">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+          </header>
+
+          {/* Two-Column SaaS Grid on Desktop (`md:grid-cols-12`) | Stacked on Mobile */}
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-5 mt-4">
+            {/* LEFT COLUMN (7 cols on Desktop): AI Copilot Chat & Live WebRTC Video Room */}
+            <div className="md:col-span-7 flex flex-col justify-between space-y-3">
+              {/* View Switcher Tabs */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('chat')}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 transition ${
+                    activeView === 'chat'
+                      ? 'bg-white text-slate-950 border-white shadow-sm'
+                      : 'spatial-glass-pane border-white/25 text-white/85 hover:border-white/40'
+                  }`}
                 >
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 lg:px-5 lg:py-4 text-xs lg:text-lg leading-relaxed border ${
-                      msg.sender === 'user'
-                        ? 'bg-cyan-400/30 border-cyan-200/50 text-white'
-                        : 'spatial-glass-pane border-white/25 text-white'
-                    }`}
-                  >
-                    <p>{msg.text}</p>
+                  <MessageSquare className="w-4 h-4" />
+                  {isAr ? 'المساعد الذكي والدفع' : 'AI Concierge & Checkout'}
+                </button>
 
-                    {msg.actionCard && (
-                      <div className="mt-3 rounded-xl bg-black/45 border border-white/25 p-3.5 lg:p-4 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="font-bold text-white text-xs lg:text-lg">{msg.actionCard.title}</div>
-                            <div className="text-[11px] lg:text-sm text-white/75">{msg.actionCard.subtitle}</div>
+                <button
+                  id="ag-webrtc"
+                  type="button"
+                  onClick={() => {
+                    setActiveView('webrtc');
+                    speakOnce(
+                      isAr ? 'تم فتح غرفة الفيديو المباشرة' : 'Live WebRTC consultation room active.',
+                      lang
+                    );
+                  }}
+                  className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 ${
+                    activeView === 'webrtc'
+                      ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-sm'
+                      : 'spatial-glass-pane border-white/25 text-white/85 hover:border-white/40'
+                  } ${spotlightClass('ag-webrtc')}`}
+                >
+                  <Video className="w-4 h-4" />
+                  {isAr ? 'غرفة فيديو WebRTC' : 'Live WebRTC Room'}
+                </button>
+              </div>
+
+              {activeView === 'webrtc' ? (
+                <div className="space-y-3">
+                  <div className="relative h-64 md:h-80 w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
+                    {camActive && !camOff ? (
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        className="h-full w-full object-cover scale-x-[-1]"
+                      />
+                    ) : (
+                      <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900/95 via-cyan-950/60 to-slate-950/95 px-4 text-center">
+                        <div className="relative mb-2.5">
+                          <div className="h-14 w-14 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg">
+                            <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-sm font-extrabold text-cyan-200">
+                              AR
+                            </div>
                           </div>
-                          <span className="text-sm lg:text-xl font-extrabold text-emerald-300">
-                            {msg.actionCard.amount}
-                          </span>
+                          <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-400 border-2 border-slate-950" />
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={msg.actionCard.paid}
-                          onClick={() => handlePayCard(msg.id)}
-                          className={`w-full py-2.5 lg:py-3 px-4 rounded-lg text-xs lg:text-base font-bold flex items-center justify-center gap-2 transition ${
-                            msg.actionCard.paid
-                              ? 'bg-emerald-500/35 border border-emerald-300 text-emerald-100'
-                              : 'bg-white text-slate-950 hover:bg-cyan-100'
-                          }`}
-                        >
-                          {msg.actionCard.paid ? (
-                            <>
-                              <CheckCircle2 className="w-4 h-4 lg:w-5 lg:h-5" />
-                              {isAr ? 'تمت التسوية بنجاح' : 'Settled via Webhook ✓'}
-                            </>
-                          ) : (
-                            <>
-                              <CreditCard className="w-4 h-4 lg:w-5 lg:h-5" />
-                              {isAr
-                                ? `ادفع الآن (${msg.actionCard.gateway})`
-                                : `1-Tap Pay (${msg.actionCard.gateway})`}
-                              <ArrowUpRight className="w-4 h-4 lg:w-5 lg:h-5" />
-                            </>
-                          )}
-                        </button>
+                        <div className="text-xs font-bold text-white">
+                          {isAr ? 'جلسة استشارة مباشرة • صوت HD' : 'Live Specialist Stream • HD Audio'}
+                        </div>
+
+                        <div className="flex items-end justify-center gap-1 h-4 my-2">
+                          <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
+                          <span className="w-1 bg-emerald-300 rounded-full animate-bounce h-4" />
+                          <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-3" />
+                          <span className="w-1 bg-emerald-300 rounded-full animate-bounce h-4 [animation-delay:150ms]" />
+                          <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
+                        </div>
+
+                        {camError && <p className="text-[11px] text-amber-200/90 max-w-xs mb-2">{camError}</p>}
+
+                        {!camOff && (
+                          <button
+                            type="button"
+                            onClick={startCamera}
+                            className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-xs font-semibold text-cyan-100 flex items-center gap-1.5 transition"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {isAr ? 'تشغيل الكاميرا الأمامية' : 'Enable Front Camera'}
+                          </button>
+                        )}
                       </div>
                     )}
 
-                    {msg.videoInvite && (
-                      <button
-                        type="button"
-                        onClick={() => setActiveView('webrtc')}
-                        className="mt-3 w-full py-2.5 lg:py-3 px-4 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs lg:text-base flex items-center justify-center gap-2 hover:bg-cyan-300"
-                      >
-                        <Video className="w-4 h-4 lg:w-5 lg:h-5" />
-                        {isAr ? 'انضم لغرفة الفيديو الآن' : `Join Live Room (${msg.videoInvite.roomCode})`}
-                      </button>
-                    )}
-                  </div>
-                  <span className="text-[10px] lg:text-sm text-white/55 mt-1 px-1">{msg.timestamp}</span>
-                </div>
-              ))}
+                    <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+                        LIVE • {formatTimer(callSeconds)}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
+                        ROOM: SALAM-804
+                      </span>
+                    </div>
 
-              {isTyping && (
-                <div className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl spatial-glass-pane border border-white/20 text-xs text-cyan-200">
-                  <span className="h-2 w-2 rounded-full bg-cyan-300 animate-bounce" />
-                  <span className="h-2 w-2 rounded-full bg-cyan-300 animate-bounce [animation-delay:120ms]" />
-                  <span className="h-2 w-2 rounded-full bg-cyan-300 animate-bounce [animation-delay:240ms]" />
+                    <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-black/70 border border-white/25 text-[11px]">
+                      <div className="font-bold text-cyan-200">
+                        {isAr ? 'المهندس: عبد الرحيم' : 'Lead Eng: Abdel Rahim'}
+                      </div>
+                      <div className="text-emerald-300">WebRTC • 18ms RTT</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setMicMuted((m) => !m)}
+                      aria-label="Toggle Microphone"
+                      className={`p-2.5 rounded-xl border transition ${
+                        micMuted ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
+                      }`}
+                    >
+                      {micMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!camActive && camOff) {
+                          setCamOff(false);
+                          startCamera();
+                        } else {
+                          setCamOff((c) => !c);
+                        }
+                      }}
+                      aria-label="Toggle Camera"
+                      className={`p-2.5 rounded-xl border transition ${
+                        camOff ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
+                      }`}
+                    >
+                      {camOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('chat')}
+                      className="px-4 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md"
+                    >
+                      <PhoneOff className="w-4 h-4" />
+                      {isAr ? 'إنهاء المكالمة' : 'End Call'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div id="ag-checkout" className={`p-1.5 ${spotlightClass('ag-checkout')}`}>
+                  <div className="h-60 md:h-72 overflow-y-auto glass-scroll space-y-2.5 pr-1">
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
+                      >
+                        <div
+                          className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs md:text-sm leading-relaxed border ${
+                            msg.sender === 'user'
+                              ? 'bg-cyan-400/30 border-cyan-200/50 text-white'
+                              : 'spatial-glass-pane border-white/25 text-white'
+                          }`}
+                        >
+                          <p>{msg.text}</p>
+
+                          {msg.actionCard && (
+                            <div className="mt-2.5 rounded-xl bg-black/45 border border-white/25 p-3 space-y-2">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <div className="font-bold text-white text-xs">{msg.actionCard.title}</div>
+                                  <div className="text-[11px] text-white/75">{msg.actionCard.subtitle}</div>
+                                </div>
+                                <span className="text-sm font-extrabold text-emerald-300">
+                                  {msg.actionCard.amount}
+                                </span>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={msg.actionCard.paid}
+                                onClick={() => handlePayCard(msg.id)}
+                                className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                                  msg.actionCard.paid
+                                    ? 'bg-emerald-500/35 border border-emerald-300 text-emerald-100'
+                                    : 'bg-white text-slate-950 hover:bg-cyan-100'
+                                }`}
+                              >
+                                {msg.actionCard.paid ? (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    {isAr ? 'تمت التسوية بنجاح' : 'Settled via Webhook ✓'}
+                                  </>
+                                ) : (
+                                  <>
+                                    <CreditCard className="w-3.5 h-3.5" />
+                                    {isAr
+                                      ? `ادفع الآن (${msg.actionCard.gateway})`
+                                      : `1-Tap Pay (${msg.actionCard.gateway})`}
+                                    <ArrowUpRight className="w-3.5 h-3.5" />
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+
+                          {msg.videoInvite && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveView('webrtc')}
+                              className="mt-2.5 w-full py-2 px-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-cyan-300"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              {isAr ? 'انضم لغرفة الفيديو الآن' : `Join Live Room (${msg.videoInvite.roomCode})`}
+                            </button>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-white/55 mt-1 px-1">{msg.timestamp}</span>
+                      </div>
+                    ))}
+
+                    {isTyping && (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl spatial-glass-pane border border-white/20 text-xs text-cyan-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:120ms]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:240ms]" />
+                      </div>
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
+
+                  {/* Quick Intent Chips */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto py-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerPrompt(
+                          isAr ? 'إنشاء رابط دفع فوري 450$' : 'Create $450 instant checkout',
+                          'pay'
+                        )
+                      }
+                      className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                    >
+                      {isAr ? '💳 دفع فوري' : '💳 Instant Checkout'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerPrompt(
+                          isAr ? 'حجز جلسة فيديو WebRTC' : 'Book WebRTC video consultation',
+                          'book'
+                        )
+                      }
+                      className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                    >
+                      {isAr ? '📹 حجز WebRTC' : '📹 WebRTC Video'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerPrompt(
+                          isAr ? 'فحص سجل التدقيق والأمان' : 'Run RLS & audit trail check',
+                          'audit'
+                        )
+                      }
+                      className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                    >
+                      {isAr ? '🛡️ سجل التدقيق' : '🛡️ RLS Audit'}
+                    </button>
+                  </div>
+
+                  {/* Input Bar */}
+                  <form onSubmit={handleSend} className="mt-1 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleVoicePulse}
+                      aria-label="Voice Command"
+                      className={`p-2.5 rounded-xl border transition shrink-0 ${
+                        listening
+                          ? 'bg-rose-500/50 border-rose-300 text-white animate-pulse'
+                          : 'spatial-glass-pill border-white/30 text-cyan-200 hover:border-cyan-300'
+                      }`}
+                    >
+                      <Mic className="w-4 h-4" />
+                    </button>
+
+                    <input
+                      type="text"
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder={
+                        isAr ? 'اكتب أمراً للمساعد الذكي...' : 'Ask AI concierge or trigger payment...'
+                      }
+                      className="flex-1 rounded-xl bg-black/25 border border-white/25 px-3.5 py-2 text-xs md:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
+                    />
+
+                    <button
+                      type="submit"
+                      aria-label="Send"
+                      className="p-2.5 rounded-xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </form>
                 </div>
               )}
-              <div ref={chatEndRef} />
             </div>
 
-            {/* Quick Intent Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto py-3">
-              <button
-                type="button"
-                onClick={() =>
-                  triggerPrompt(
-                    isAr ? 'إنشاء رابط دفع فوري 450$' : 'Create $450 instant checkout',
-                    'pay'
-                  )
-                }
-                className="shrink-0 px-3.5 py-1.5 lg:px-5 lg:py-2 rounded-full text-xs lg:text-base spatial-glass-pill border border-white/25 hover:border-cyan-300"
-              >
-                {isAr ? '💳 دفع فوري' : '💳 Instant Checkout'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  triggerPrompt(
-                    isAr ? 'حجز جلسة فيديو WebRTC' : 'Book WebRTC video consultation',
-                    'book'
-                  )
-                }
-                className="shrink-0 px-3.5 py-1.5 lg:px-5 lg:py-2 rounded-full text-xs lg:text-base spatial-glass-pill border border-white/25 hover:border-cyan-300"
-              >
-                {isAr ? '📹 حجز WebRTC' : '📹 WebRTC Video'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  triggerPrompt(
-                    isAr ? 'فحص سجل التدقيق والأمان' : 'Run RLS & audit trail check',
-                    'audit'
-                  )
-                }
-                className="shrink-0 px-3.5 py-1.5 lg:px-5 lg:py-2 rounded-full text-xs lg:text-base spatial-glass-pill border border-white/25 hover:border-cyan-300"
-              >
-                {isAr ? '🛡️ سجل التدقيق' : '🛡️ RLS Audit'}
-              </button>
-            </div>
+            {/* RIGHT COLUMN (5 cols on Desktop): Live System Telemetry, Webhooks & Quick Settlement Panel */}
+            <aside className="md:col-span-5 flex flex-col justify-between space-y-3">
+              {/* System Status Cards */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-2xl spatial-glass-pane border border-white/20 p-3">
+                  <div className="text-[11px] text-white/65 flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                    {isAr ? 'عزل البيانات' : 'Tenant Security'}
+                  </div>
+                  <div className="text-sm font-bold text-emerald-300 mt-1">
+                    {isAr ? 'RLS مُفعّل' : 'RLS Enforced'}
+                  </div>
+                </div>
 
-            {/* Input Bar */}
-            <form onSubmit={handleSend} className="mt-2 flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleVoicePulse}
-                aria-label="Voice Command"
-                className={`p-3 lg:p-4 rounded-2xl border transition shrink-0 ${
-                  listening
-                    ? 'bg-rose-500/50 border-rose-300 text-white animate-pulse'
-                    : 'spatial-glass-pill border-white/30 text-cyan-200 hover:border-cyan-300'
-                }`}
-              >
-                <Mic className="w-4 h-4 lg:w-6 lg:h-6" />
-              </button>
+                <div className="rounded-2xl spatial-glass-pane border border-white/20 p-3">
+                  <div className="text-[11px] text-white/65 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-cyan-300" />
+                    {isAr ? 'زمن الاستجابة' : 'Edge Latency'}
+                  </div>
+                  <div className="text-sm font-bold text-cyan-200 mt-1">18 ms • {xrayMode ? `${fps} FPS` : '60 FPS'}</div>
+                </div>
+              </div>
 
-              <input
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={
-                  isAr ? 'اكتب أمراً للمساعد الذكي...' : 'Ask AI concierge or trigger payment...'
-                }
-                className="flex-1 rounded-2xl bg-black/25 border border-white/25 px-4 py-3 lg:py-4 text-xs lg:text-lg text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
-              />
+              {/* Live Webhook & Event Payload Stream */}
+              <div className="rounded-2xl bg-slate-950/65 border border-white/20 p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono text-cyan-300 font-bold">
+                  <span className="flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5" />
+                    {isAr ? 'سجل الأحداث المباشر' : 'LIVE WEBHOOK & EDGE STREAM'}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">200 OK</span>
+                </div>
+                <div className="font-mono text-[11px] text-emerald-300 break-all bg-black/40 rounded-xl p-2.5 border border-white/10">
+                  {lastEventJson}
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-white/65 pt-0.5">
+                  <span>{isAr ? 'التسويات المؤكدة:' : 'Verified Webhooks:'}</span>
+                  <span className="font-mono font-bold text-white">{settledCount}</span>
+                </div>
+              </div>
 
-              <button
-                type="submit"
-                aria-label="Send"
-                className="p-3 lg:p-4 rounded-2xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
-              >
-                <Send className="w-4 h-4 lg:w-6 lg:h-6" />
-              </button>
-            </form>
+              {/* Supported Integrations Card */}
+              <div className="rounded-2xl spatial-glass-pane border border-white/20 p-3.5 space-y-2">
+                <div className="text-xs font-bold text-white flex items-center justify-between">
+                  <span>{isAr ? 'جاهز للربط الفوري' : 'Production Stack Modules'}</span>
+                  <Code2 className="w-4 h-4 text-cyan-300" />
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">Next.js 15</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">TypeScript</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">Supabase RLS</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">Stripe / PayTabs</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">WebRTC</span>
+                  <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15">EN / عربي RTL</span>
+                </div>
+              </div>
+            </aside>
           </div>
-        )}
 
-        {/* Studio Attribution Footer */}
-        <footer className="relative z-10 mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between text-xs lg:text-base text-white/70">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" />
-            Salam Digital Studio • Next.js 15
-          </span>
-          <span className="font-mono text-cyan-200">{xrayMode ? `${fps} FPS` : '60FPS'} • HUD</span>
-        </footer>
+          {/* Studio Attribution Footer */}
+          <footer className="relative z-10 mt-5 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-white/70">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+              Salam Digital Studio • Spatial AI & Fintech Architecture
+            </span>
+            <span className="font-mono text-cyan-200">
+              {glassStyle === 'crystal' ? 'CLEAR OPTICS' : 'FROSTED'} • 60FPS
+            </span>
+          </footer>
+        </div>
       </div>
 
       {/* Bottom Guided Tour Dock */}
-      <div className="fixed bottom-4 inset-x-4 z-50 max-w-lg lg:max-w-2xl mx-auto">
+      <div className="fixed bottom-4 inset-x-4 z-50 max-w-lg mx-auto">
         {tourActive && activeStep ? (
-          <div className="bg-slate-900/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 lg:p-5 shadow-2xl">
+          <div className="bg-slate-900/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-2xl">
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
-                <span className="text-[11px] lg:text-sm font-bold uppercase tracking-wider text-amber-300">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
                   {isAr ? 'جولة المنصة' : 'PLATFORM TOUR'} • {tourIndex + 1}{' '}
                   {isAr ? 'من' : 'OF'} {TOUR_STEPS.length}
                 </span>
@@ -1145,27 +1192,27 @@ export default function AetherGlassCopilotPage() {
               <button
                 type="button"
                 onClick={toggleMute}
-                className="text-xs lg:text-sm px-2.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:border-amber-400"
+                className="text-xs px-2.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 hover:border-amber-400"
               >
                 {muted ? (isAr ? 'تشغيل الصوت' : 'Unmute') : isAr ? 'كتم الصوت' : 'Mute'}
               </button>
             </div>
-            <div className="text-sm lg:text-lg font-bold text-white mb-1">{activeStep.title[lang]}</div>
-            <p className="text-xs lg:text-base text-slate-300 leading-relaxed mb-3">{activeStep.script[lang]}</p>
+            <div className="text-sm font-bold text-white mb-1">{activeStep.title[lang]}</div>
+            <p className="text-xs text-slate-300 leading-relaxed mb-3">{activeStep.script[lang]}</p>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   disabled={tourIndex === 0}
                   onClick={() => playTourStep(tourIndex - 1, lang)}
-                  className="px-3 py-1.5 lg:px-4 lg:py-2 rounded-lg bg-slate-800 text-xs lg:text-sm font-semibold text-slate-200 disabled:opacity-40"
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 disabled:opacity-40"
                 >
                   {isAr ? 'السابق →' : '← Back'}
                 </button>
                 <button
                   type="button"
                   onClick={() => playTourStep(tourIndex + 1, lang)}
-                  className="px-3.5 py-1.5 lg:px-5 lg:py-2 rounded-lg bg-amber-400 text-slate-950 text-xs lg:text-sm font-bold hover:bg-amber-300"
+                  className="px-3.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-300"
                 >
                   {tourIndex === TOUR_STEPS.length - 1
                     ? isAr
@@ -1179,7 +1226,7 @@ export default function AetherGlassCopilotPage() {
               <button
                 type="button"
                 onClick={stopTour}
-                className="text-xs lg:text-sm text-slate-400 hover:text-white underline"
+                className="text-xs text-slate-400 hover:text-white underline"
               >
                 {isAr ? 'إغلاق الجولة' : 'End Tour'}
               </button>
@@ -1190,9 +1237,9 @@ export default function AetherGlassCopilotPage() {
             <button
               type="button"
               onClick={() => playTourStep(0, lang)}
-              className="px-6 py-3 lg:px-8 lg:py-4 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm lg:text-lg shadow-xl shadow-amber-500/25 transition flex items-center gap-2"
+              className="px-6 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm shadow-xl shadow-amber-500/25 transition flex items-center gap-2"
             >
-              <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
+              <Play className="w-4 h-4 fill-current" />
               {isAr ? 'جولة صوتية تفاعلية' : 'Guided Voice Tour'}
             </button>
           </div>
