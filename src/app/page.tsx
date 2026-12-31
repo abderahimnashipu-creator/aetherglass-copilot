@@ -89,6 +89,7 @@ const SCENES: Record<
   },
 };
 
+// Strictly 1 short sentence per step (< 16 words) so Android Chrome TTS never clips at the end
 const VOICE_TOUR_STEPS: Record<
   Lang,
   { zone: TourZone; label: string; script: string; audioPath: string }[]
@@ -97,29 +98,25 @@ const VOICE_TOUR_STEPS: Record<
     {
       zone: 'optics',
       label: '1/4 • Clear & Frosted Glass Controls',
-      script:
-        'Welcome to AetherGlass Copilot by Salam Digital Studio. Use the highlighted top controls to switch between clear transparent glass and frosted mode.',
+      script: 'Welcome to AetherGlass Copilot by Salam Digital Studio, featuring clear and frosted spatial glass.',
       audioPath: '/audio/tour-en-1.mp3',
     },
     {
       zone: 'webrtc',
       label: '2/4 • Encrypted Live WebRTC Video Room',
-      script:
-        'Tap the highlighted Live WebRTC Room tab to launch real-time encrypted video consultations directly in your browser.',
+      script: 'Tap Live WebRTC Room to launch encrypted real-time video consultations directly in your browser.',
       audioPath: '/audio/tour-en-2.mp3',
     },
     {
       zone: 'checkout',
       label: '3/4 • AI Concierge & 1-Tap Checkout',
-      script:
-        'Inside the highlighted AI and Checkout stream, customers can generate an instant payment card and settle via Stripe or PayTabs.',
+      script: 'Inside AI and Checkout, customers generate instant payment cards for Stripe or PayTabs.',
       audioPath: '/audio/tour-en-3.mp3',
     },
     {
       zone: 'bilingual',
       label: '4/4 • Bilingual RTL/LTR & Engineer X-Ray',
-      script:
-        'Tap the highlighted Arabic button to flip the layout right-to-left, or open X-Ray to inspect live webhook payloads.',
+      script: 'Tap Arabic to flip the layout right-to-left, or open X-Ray to inspect live webhooks.',
       audioPath: '/audio/tour-en-4.mp3',
     },
   ],
@@ -127,29 +124,25 @@ const VOICE_TOUR_STEPS: Record<
     {
       zone: 'optics',
       label: '١/٤ • الزجاج الشفاف والضبابي',
-      script:
-        'مرحباً بكم في أثير جلاس من سلام ديجيتال ستوديو. استخدم الأزرار المضيئة بالأعلى للتبديل بين الزجاج الشفاف والضبابي.',
+      script: 'مرحباً بكم في أثير جلاس من سلام ديجيتال ستوديو بواجهة زجاجية شفافة وضبابية.',
       audioPath: '/audio/tour-ar-1.mp3',
     },
     {
       zone: 'webrtc',
       label: '٢/٤ • غرفة الفيديو المباشرة WebRTC',
-      script:
-        'اضغط على تبويب غرفة الفيديو المباشرة المضيء لبدء مكالمات استشارية مشفرة داخل المتصفح.',
+      script: 'افتح غرفة الفيديو المباشرة لبدء مكالمات استشارية مشفرة داخل المتصفح.',
       audioPath: '/audio/tour-ar-2.mp3',
     },
     {
       zone: 'checkout',
       label: '٣/٤ • المساعد الذكي والدفع الفوري',
-      script:
-        'داخل المحادثة المضيئة يمكن للعملاء إنشاء بطاقة دفع فورية وإتمام التسوية عبر سترايب أو بيتابس.',
+      script: 'داخل المحادثة يمكن للعملاء إنشاء بطاقة دفع فورية عبر سترايب أو بيتابس.',
       audioPath: '/audio/tour-ar-3.mp3',
     },
     {
       zone: 'bilingual',
       label: '٤/٤ • التبديل ثنائي اللغة وفحص المهندسين',
-      script:
-        'اضغط على زر اللغة المضيء للتبديل الفوري بين العربية والإنجليزية، أو افتح وضع X-Ray لمعاينة سجلات النظام.',
+      script: 'اضغط على زر اللغة للتبديل بين العربية والإنجليزية أو افتح وضع X-Ray.',
       audioPath: '/audio/tour-ar-4.mp3',
     },
   ],
@@ -210,7 +203,7 @@ export default function AetherGlassCopilotPage() {
   const chassisRef = useRef<HTMLDivElement | null>(null);
   const [glint, setGlint] = useState({ gx: 35, gy: 20 });
 
-  // Live FPS telemetry (runs only when X-RAY is open)
+  // Live FPS telemetry
   const [fps, setFps] = useState<number>(60);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const tourRunIdRef = useRef<number>(0);
@@ -235,7 +228,6 @@ export default function AetherGlassCopilotPage() {
     }
   }
 
-  // Lightweight single-utterance speech engine (prevents Android Chrome double-fire/stutter)
   function speakSingle(
     text: string,
     targetLang: Lang,
@@ -260,16 +252,15 @@ export default function AetherGlassCopilotPage() {
         done();
         return;
       }
-      // Small delay after cancel() prevents Android Chrome TTS queue collisions
       speakTimerRef.current = setTimeout(() => {
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = targetLang === 'ar' ? 'ar-SA' : 'en-US';
-        utter.rate = 0.98;
+        utter.rate = 0.96;
         utter.pitch = 1.0;
         utter.onend = done;
         utter.onerror = done;
         window.speechSynthesis.speak(utter);
-      }, 120);
+      }, 150);
     };
 
     if (clipPath && typeof window !== 'undefined') {
@@ -319,7 +310,7 @@ export default function AetherGlassCopilotPage() {
 
       speakSingle(step.script, lang, step.audioPath, () => {
         if (tourRunIdRef.current === runId) {
-          speakTimerRef.current = setTimeout(() => playStep(idx + 1), 350);
+          speakTimerRef.current = setTimeout(() => playStep(idx + 1), 450);
         }
       });
     };
@@ -334,7 +325,7 @@ export default function AetherGlassCopilotPage() {
     };
   }, []);
 
-  // FPS monitor (active only when X-RAY mode is open)
+  // FPS monitor (runs only when X-RAY mode is open)
   useEffect(() => {
     if (!xrayMode) return;
     let frameCount = 0;
@@ -431,7 +422,10 @@ export default function AetherGlassCopilotPage() {
     setLang(next);
     setMessages(INITIAL_MESSAGES[next]);
     setLastEventJson(`{"event":"i18n.switch","locale":"${next}","dir":"${next === 'ar' ? 'rtl' : 'ltr'}"}`);
-    speakSingle(INITIAL_MESSAGES[next][0].text, next);
+    speakSingle(
+      next === 'ar' ? 'تم التبديل إلى اللغة العربية.' : 'Switched to English.',
+      next
+    );
   }
 
   function triggerPrompt(promptText: string, mode: 'pay' | 'book' | 'audit' | 'custom') {
@@ -467,7 +461,10 @@ export default function AetherGlassCopilotPage() {
           },
         };
         setLastEventJson('{"event":"checkout.session.created","amount":45000,"currency":"USD","status":"pending"}');
-        speakSingle(replyText, lang);
+        speakSingle(
+          isAr ? 'تم إنشاء بطاقة الدفع الفوري.' : 'Instant checkout card generated.',
+          lang
+        );
       } else if (mode === 'book') {
         const replyText = isAr
           ? 'تم تجهيز غرفة فيديو WebRTC مشفرة. اضغط للانضمام واختبار الكاميرا.'
@@ -483,7 +480,10 @@ export default function AetherGlassCopilotPage() {
           },
         };
         setLastEventJson('{"event":"webrtc.room.provisioned","room":"SALAM-RTC-804","ice":"STUN/TURN"}');
-        speakSingle(replyText, lang);
+        speakSingle(
+          isAr ? 'غرفة الفيديو المباشرة جاهزة.' : 'Live WebRTC room is ready.',
+          lang
+        );
       } else if (mode === 'audit') {
         const replyText = isAr
           ? 'تم التحقق من الأمان: حماية قاعدة البيانات مفعلة وسجل التدقيق جاهز للتصدير.'
@@ -495,7 +495,10 @@ export default function AetherGlassCopilotPage() {
           timestamp: isAr ? 'الآن' : 'Now',
         };
         setLastEventJson('{"event":"audit.verified","id":"AUDIT-904X","rls_policies":"active"}');
-        speakSingle(replyText, lang);
+        speakSingle(
+          isAr ? 'تم التحقق من سجل الأمان بنجاح.' : 'Security audit verified.',
+          lang
+        );
       } else {
         const replyText = isAr
           ? 'تمت معالجة طلبك بنجاح عبر المساعد الذكي الجاهز للربط مع مشروعك.'
@@ -507,7 +510,10 @@ export default function AetherGlassCopilotPage() {
           timestamp: isAr ? 'الآن' : 'Now',
         };
         setLastEventJson('{"event":"ai.intent.routed","latency_ms":19,"status":200}');
-        speakSingle(replyText, lang);
+        speakSingle(
+          isAr ? 'تمت معالجة طلبك بنجاح.' : 'Request processed.',
+          lang
+        );
       }
 
       setIsTyping(false);
@@ -539,7 +545,7 @@ export default function AetherGlassCopilotPage() {
       '{"event":"payment_intent.succeeded","idempotency_key":"evt_99482a","http_status":200}'
     );
     speakSingle(
-      isAr ? 'تمت تسوية الدفعة بنجاح.' : 'Payment settled and verified via webhook.',
+      isAr ? 'تمت تسوية الدفعة بنجاح.' : 'Payment settled via webhook.',
       lang
     );
   }
@@ -569,28 +575,28 @@ export default function AetherGlassCopilotPage() {
     <main
       dir={isAr ? 'rtl' : 'ltr'}
       style={{ background: activeScene.bgStyle }}
-      className="relative min-h-screen w-full flex flex-col items-center justify-center px-4 py-6 md:py-10 transition-colors duration-700 overflow-x-hidden"
+      className="relative min-h-screen w-full flex flex-col items-center justify-center px-4 py-6 lg:py-10 transition-colors duration-700 overflow-x-hidden"
     >
       {/* Ambient Background Depth Orbs & Architectural Grid */}
       <div
-        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 md:h-[28rem] md:w-[28rem] rounded-full blur-2xl ${activeScene.orbA}`}
+        className={`pointer-events-none absolute -top-16 -left-12 h-80 w-80 lg:h-[32rem] lg:w-[32rem] rounded-full blur-2xl ${activeScene.orbA}`}
       />
       <div
-        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 md:h-[30rem] md:w-[30rem] rounded-full blur-2xl ${activeScene.orbB}`}
+        className={`pointer-events-none absolute bottom-8 -right-12 h-96 w-96 lg:h-[34rem] lg:w-[34rem] rounded-full blur-2xl ${activeScene.orbB}`}
       />
       <div
         className="pointer-events-none absolute inset-0 opacity-35"
         style={{
           backgroundImage:
             'linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
+          backgroundSize: '42px 42px',
         }}
       />
-      <div className="pointer-events-none absolute inset-x-6 top-1/3 h-36 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
+      <div className="pointer-events-none absolute inset-x-6 top-1/3 h-40 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
 
       {/* Active Tour Step Banner */}
       {tourBanner && (
-        <div className="relative z-30 w-full max-w-[460px] md:max-w-[560px] mb-2.5 px-4 py-2 rounded-full bg-amber-400/20 border border-amber-300/70 text-amber-200 text-xs md:text-sm font-bold flex items-center justify-between">
+        <div className="relative z-30 w-full max-w-[460px] lg:max-w-3xl mb-3 px-4 py-2 rounded-full bg-amber-400/20 border border-amber-300/70 text-amber-200 text-xs lg:text-sm font-bold flex items-center justify-between">
           <span>{tourBanner}</span>
           <span className="h-2 w-2 rounded-full bg-amber-300 animate-ping" />
         </div>
@@ -598,14 +604,14 @@ export default function AetherGlassCopilotPage() {
 
       {/* Top Controls Bar: Voice Tour + Crystal/Frosted + X-RAY */}
       <div
-        className={`relative z-20 w-full max-w-[460px] md:max-w-[560px] mb-2.5 p-1 rounded-full flex flex-wrap items-center justify-between gap-2 ${highlightZoneClass(
+        className={`relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-2.5 p-1 rounded-full flex flex-wrap items-center justify-between gap-2 ${highlightZoneClass(
           'optics'
         )}`}
       >
         <button
           type="button"
           onClick={startVoiceTour}
-          className={`px-3.5 py-1.5 md:px-4 md:py-2 rounded-full text-xs md:text-sm font-bold border transition flex items-center gap-1.5 ${
+          className={`px-3.5 py-1.5 lg:px-5 lg:py-2 rounded-full text-xs lg:text-sm font-bold border transition flex items-center gap-1.5 ${
             tourPlaying
               ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-500/30'
               : 'bg-emerald-500 text-slate-950 border-emerald-300 hover:bg-emerald-400 shadow-lg shadow-emerald-500/20'
@@ -625,7 +631,7 @@ export default function AetherGlassCopilotPage() {
           <button
             type="button"
             onClick={() => setGlassStyle('crystal')}
-            className={`px-3 py-1 md:py-1.5 rounded-full text-xs font-semibold transition ${
+            className={`px-3 py-1 lg:px-4 lg:py-1.5 rounded-full text-xs lg:text-sm font-semibold transition ${
               glassStyle === 'crystal' ? 'bg-white text-slate-950' : 'text-white/80'
             }`}
           >
@@ -634,7 +640,7 @@ export default function AetherGlassCopilotPage() {
           <button
             type="button"
             onClick={() => setGlassStyle('frosted')}
-            className={`px-3 py-1 md:py-1.5 rounded-full text-xs font-semibold transition ${
+            className={`px-3 py-1 lg:px-4 lg:py-1.5 rounded-full text-xs lg:text-sm font-semibold transition ${
               glassStyle === 'frosted' ? 'bg-white text-slate-950' : 'text-white/80'
             }`}
           >
@@ -645,20 +651,20 @@ export default function AetherGlassCopilotPage() {
         <button
           type="button"
           onClick={() => setXrayMode((v) => !v)}
-          className={`px-3 py-1.5 md:py-2 rounded-full text-xs font-mono font-semibold border transition flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 lg:px-4 lg:py-2 rounded-full text-xs lg:text-sm font-mono font-semibold border transition flex items-center gap-1.5 ${
             xrayMode
               ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100'
               : 'spatial-glass-pill border-white/25 text-white/85'
           }`}
         >
-          <Cpu className="w-3.5 h-3.5" />
+          <Cpu className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
           X-RAY
         </button>
       </div>
 
       {/* 4 Ambient Backdrop Pills (Studio Desk | Prism | Riyadh Dusk | Arctic) */}
       <div
-        className={`relative z-20 w-full max-w-[460px] md:max-w-[560px] mb-3 flex items-center justify-between gap-1 p-1 rounded-full spatial-glass-pill border border-white/20 ${highlightZoneClass(
+        className={`relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-3.5 flex items-center justify-between gap-1.5 p-1 rounded-full spatial-glass-pill border border-white/20 ${highlightZoneClass(
           'optics'
         )}`}
       >
@@ -667,7 +673,7 @@ export default function AetherGlassCopilotPage() {
             key={key}
             type="button"
             onClick={() => setScene(key)}
-            className={`flex-1 py-1.5 rounded-full text-xs font-medium transition ${
+            className={`flex-1 py-1.5 lg:py-2 rounded-full text-xs lg:text-sm font-medium transition ${
               scene === key ? 'bg-white/25 text-white font-semibold' : 'text-white/70 hover:text-white'
             }`}
           >
@@ -676,12 +682,12 @@ export default function AetherGlassCopilotPage() {
         ))}
       </div>
 
-      {/* Responsive Spatial Glass Device Chassis (Scales cleanly on both Mobile & Desktop) */}
+      {/* Responsive Spatial Glass Device Chassis (Scales cleanly across Mobile & Desktop) */}
       <div
         ref={chassisRef}
         onMouseMove={(e) => updateGlintFromCoords(e.clientX, e.clientY)}
         onMouseLeave={() => setGlint({ gx: 35, gy: 20 })}
-        className={`relative z-10 w-full max-w-[460px] md:max-w-[560px] rounded-[2.2rem] border p-4 sm:p-5 md:p-6 flex flex-col justify-between transition-colors duration-300 ${
+        className={`relative z-10 w-full max-w-[460px] lg:max-w-3xl rounded-[2.2rem] border p-4 sm:p-6 lg:p-8 flex flex-col justify-between transition-colors duration-300 ${
           glassStyle === 'crystal' ? 'crystal-glass-chassis' : 'spatial-glass-chassis'
         } ${xrayMode ? 'border-cyan-300 ring-2 ring-cyan-400/40' : 'border-white/35'}`}
       >
@@ -695,20 +701,20 @@ export default function AetherGlassCopilotPage() {
 
         {/* Engineer DEV X-RAY Live Telemetry + Signed Webhook Payload Stream */}
         {xrayMode && (
-          <div className="relative z-20 mb-3 rounded-2xl bg-slate-950/90 border border-cyan-400/60 p-3.5 font-mono text-xs text-cyan-200 space-y-1.5">
+          <div className="relative z-20 mb-4 rounded-2xl bg-slate-950/90 border border-cyan-400/60 p-4 font-mono text-xs lg:text-sm text-cyan-200 space-y-2">
             <div className="flex items-center justify-between text-cyan-300 font-bold">
               <span className="flex items-center gap-1.5">
                 <Activity className="w-4 h-4" /> ENGINEER X-RAY TELEMETRY
               </span>
               <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">{fps} FPS</span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[11px] text-white/85">
-              <div>Glass: {glassStyle === 'crystal' ? 'blur(3px) Clear' : 'blur(22px) Frosted'}</div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] lg:text-xs text-white/85">
+              <div>Glass: {glassStyle === 'crystal' ? 'blur(3px)' : 'blur(22px)'}</div>
               <div>Dir: {isAr ? 'RTL (ar-SA)' : 'LTR (en-US)'}</div>
-              <div>Audio: Lightweight TTS/MP3</div>
+              <div>Audio: Single-Utterance</div>
               <div>RTC: MediaDevices API</div>
             </div>
-            <div className="pt-1.5 border-t border-cyan-500/30 text-[11px] text-emerald-300 flex items-start gap-1.5 break-all">
+            <div className="pt-2 border-t border-cyan-500/30 text-[11px] lg:text-xs text-emerald-300 flex items-start gap-2 break-all">
               <Code2 className="w-4 h-4 shrink-0 mt-0.5 text-cyan-300" />
               <span>{lastEventJson}</span>
             </div>
@@ -716,19 +722,19 @@ export default function AetherGlassCopilotPage() {
         )}
 
         {/* HUD Top Header */}
-        <header className="relative z-10 flex items-center justify-between gap-2 pb-3.5 border-b border-white/20">
+        <header className="relative z-10 flex items-center justify-between gap-3 pb-4 border-b border-white/20">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-cyan-300" />
+            <div className="h-10 w-10 lg:h-12 lg:w-12 rounded-2xl spatial-glass-pill border border-white/35 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 lg:w-6 lg:h-6 text-cyan-300" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="text-base md:text-lg font-bold tracking-tight">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base lg:text-xl font-bold tracking-tight">
                   {isAr ? 'أثير جلاس AI' : 'AetherGlass Copilot'}
                 </h1>
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               </div>
-              <p className="text-xs text-white/75">
+              <p className="text-xs lg:text-sm text-white/75">
                 {isAr ? 'مساعد صوتي وفيديو ومدفوعات' : 'Voice AI, WebRTC & Fintech HUD'}
               </p>
             </div>
@@ -743,23 +749,23 @@ export default function AetherGlassCopilotPage() {
                   setSoundOn(false);
                 } else {
                   setSoundOn(true);
-                  speakSingle(isAr ? 'تم تفعيل الصوت' : 'Voice audio enabled', lang);
+                  speakSingle(isAr ? 'تم تفعيل الصوت' : 'Voice audio enabled.', lang);
                 }
               }}
               aria-label="Toggle Voice Audio"
-              className="p-2.5 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
+              className="p-2.5 lg:p-3 rounded-xl spatial-glass-pill border border-white/25 text-white hover:border-cyan-300"
             >
               {soundOn ? (
-                <Volume2 className="w-4 h-4 text-emerald-300" />
+                <Volume2 className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-300" />
               ) : (
-                <VolumeX className="w-4 h-4 text-rose-300" />
+                <VolumeX className="w-4 h-4 lg:w-5 lg:h-5 text-rose-300" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => switchLanguage(isAr ? 'en' : 'ar')}
-              className={`px-3 py-2 rounded-xl spatial-glass-pill border border-white/30 text-xs md:text-sm font-semibold flex items-center gap-1.5 hover:border-cyan-300 ${highlightZoneClass(
+              className={`px-3 py-2 lg:px-4 lg:py-2.5 rounded-xl spatial-glass-pill border border-white/30 text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:border-cyan-300 ${highlightZoneClass(
                 'bilingual'
               )}`}
             >
@@ -770,11 +776,11 @@ export default function AetherGlassCopilotPage() {
         </header>
 
         {/* Mode Switcher: AI Concierge vs. Live WebRTC Video Room */}
-        <div className="relative z-10 grid grid-cols-2 gap-2.5 my-3.5">
+        <div className="relative z-10 grid grid-cols-2 gap-3 my-4">
           <button
             type="button"
             onClick={() => setActiveView('chat')}
-            className={`py-2.5 px-3.5 rounded-xl text-xs md:text-sm font-bold border flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 ${
               activeView === 'chat'
                 ? 'bg-white text-slate-950 border-white shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
@@ -793,7 +799,7 @@ export default function AetherGlassCopilotPage() {
                 lang
               );
             }}
-            className={`py-2.5 px-3.5 rounded-xl text-xs md:text-sm font-bold border flex items-center justify-center gap-1.5 ${
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 ${
               activeView === 'webrtc'
                 ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
@@ -806,8 +812,8 @@ export default function AetherGlassCopilotPage() {
 
         {/* VIEW 1: LIVE WEBRTC VIDEO CONSULTATION ROOM */}
         {activeView === 'webrtc' ? (
-          <div className="relative z-10 space-y-3.5 my-1">
-            <div className="relative h-64 md:h-80 w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
+          <div className="relative z-10 space-y-4 my-1">
+            <div className="relative h-64 lg:h-96 w-full rounded-2xl overflow-hidden border border-white/30 bg-slate-950/75 flex items-center justify-center">
               {camActive && !camOff ? (
                 <video
                   ref={videoRef}
@@ -818,20 +824,20 @@ export default function AetherGlassCopilotPage() {
                 />
               ) : (
                 <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-900/95 via-cyan-950/60 to-slate-950/95 px-4 text-center">
-                  <div className="relative mb-2.5">
-                    <div className="h-16 w-16 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-cyan-500/30">
-                      <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-sm font-extrabold text-cyan-200">
+                  <div className="relative mb-3">
+                    <div className="h-16 w-16 lg:h-20 lg:w-20 rounded-full bg-gradient-to-tr from-cyan-400 to-emerald-400 p-0.5 shadow-lg shadow-cyan-500/30">
+                      <div className="h-full w-full rounded-full bg-slate-950 flex items-center justify-center text-base lg:text-lg font-extrabold text-cyan-200">
                         AR
                       </div>
                     </div>
                     <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-emerald-400 border-2 border-slate-950" />
                   </div>
 
-                  <div className="text-xs md:text-sm font-bold text-white">
+                  <div className="text-xs lg:text-base font-bold text-white">
                     {isAr ? 'جلسة استشارة مباشرة • صوت HD' : 'Live Specialist Stream • HD Audio'}
                   </div>
 
-                  <div className="flex items-end justify-center gap-1 h-4 my-2">
+                  <div className="flex items-end justify-center gap-1 h-5 my-2.5">
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
                     <span className="w-1 bg-emerald-300 rounded-full animate-bounce h-4" />
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-3" />
@@ -839,32 +845,32 @@ export default function AetherGlassCopilotPage() {
                     <span className="w-1 bg-cyan-300 rounded-full animate-pulse h-2" />
                   </div>
 
-                  {camError && <p className="text-xs text-amber-200/90 max-w-xs mb-2">{camError}</p>}
+                  {camError && <p className="text-xs text-amber-200/90 max-w-sm mb-2">{camError}</p>}
 
                   {!camOff && (
                     <button
                       type="button"
                       onClick={startCamera}
-                      className="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-xs font-semibold text-cyan-100 flex items-center gap-1.5 transition"
+                      className="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-xs lg:text-sm font-semibold text-cyan-100 flex items-center gap-1.5 transition"
                     >
-                      <Camera className="w-3.5 h-3.5" />
+                      <Camera className="w-4 h-4" />
                       {isAr ? 'تشغيل الكاميرا الأمامية' : 'Enable Front Camera'}
                     </button>
                   )}
                 </div>
               )}
 
-              <div className="absolute top-3 inset-x-3 flex items-center justify-between text-xs">
-                <span className="px-2.5 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
+              <div className="absolute top-3 inset-x-3 flex items-center justify-between text-xs lg:text-sm">
+                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-emerald-300 flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
                   LIVE • {formatTimer(callSeconds)}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
+                <span className="px-3 py-1 rounded-full bg-black/65 border border-white/20 font-mono text-white/85">
                   ROOM: SALAM-804
                 </span>
               </div>
 
-              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/70 border border-white/25 text-[11px]">
+              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/70 border border-white/25 text-xs">
                 <div className="font-bold text-cyan-200">
                   {isAr ? 'المهندس: عبد الرحيم' : 'Lead Eng: Abdel Rahim'}
                 </div>
@@ -872,16 +878,16 @@ export default function AetherGlassCopilotPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-3.5">
               <button
                 type="button"
                 onClick={() => setMicMuted((m) => !m)}
                 aria-label="Toggle Microphone"
-                className={`p-3 rounded-2xl border transition ${
+                className={`p-3.5 rounded-2xl border transition ${
                   micMuted ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
                 }`}
               >
-                {micMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {micMuted ? <MicOff className="w-4 h-4 lg:w-5 lg:h-5" /> : <Mic className="w-4 h-4 lg:w-5 lg:h-5" />}
               </button>
 
               <button
@@ -895,17 +901,17 @@ export default function AetherGlassCopilotPage() {
                   }
                 }}
                 aria-label="Toggle Camera"
-                className={`p-3 rounded-2xl border transition ${
+                className={`p-3.5 rounded-2xl border transition ${
                   camOff ? 'bg-rose-500/40 border-rose-300 text-white' : 'spatial-glass-pill border-white/30 text-white'
                 }`}
               >
-                {camOff ? <VideoOff className="w-4 h-4" /> : <Video className="w-4 h-4" />}
+                {camOff ? <VideoOff className="w-4 h-4 lg:w-5 lg:h-5" /> : <Video className="w-4 h-4 lg:w-5 lg:h-5" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveView('chat')}
-                className="px-5 py-3 rounded-2xl bg-rose-500 text-white font-bold text-xs md:text-sm flex items-center gap-1.5 shadow-lg"
+                className="px-5 py-3.5 rounded-2xl bg-rose-500 text-white font-bold text-xs lg:text-sm flex items-center gap-2 shadow-lg"
               >
                 <PhoneOff className="w-4 h-4" />
                 {isAr ? 'إنهاء المكالمة' : 'End Call'}
@@ -915,14 +921,14 @@ export default function AetherGlassCopilotPage() {
         ) : (
           /* VIEW 2: AI CONCIERGE & INSTANT CHECKOUT */
           <div className={`relative z-10 rounded-2xl p-1 ${highlightZoneClass('checkout')}`}>
-            <div className="h-64 md:h-72 overflow-y-auto glass-scroll space-y-2.5 pr-1 my-1">
+            <div className="h-64 lg:h-80 overflow-y-auto glass-scroll space-y-3 pr-1 my-1">
               {messages.map((msg) => (
                 <div
                   key={msg.id}
                   className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs md:text-sm leading-relaxed border ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs lg:text-sm leading-relaxed border ${
                       msg.sender === 'user'
                         ? 'bg-cyan-400/30 border-cyan-200/50 text-white'
                         : 'spatial-glass-pane border-white/25 text-white'
@@ -931,13 +937,13 @@ export default function AetherGlassCopilotPage() {
                     <p>{msg.text}</p>
 
                     {msg.actionCard && (
-                      <div className="mt-2.5 rounded-xl bg-black/45 border border-white/25 p-3 space-y-2">
+                      <div className="mt-3 rounded-xl bg-black/45 border border-white/25 p-3.5 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <div className="font-bold text-white text-xs md:text-sm">{msg.actionCard.title}</div>
-                            <div className="text-[11px] text-white/75">{msg.actionCard.subtitle}</div>
+                            <div className="font-bold text-white text-xs lg:text-sm">{msg.actionCard.title}</div>
+                            <div className="text-[11px] lg:text-xs text-white/75">{msg.actionCard.subtitle}</div>
                           </div>
-                          <span className="text-sm md:text-base font-extrabold text-emerald-300">
+                          <span className="text-sm lg:text-base font-extrabold text-emerald-300">
                             {msg.actionCard.amount}
                           </span>
                         </div>
@@ -946,7 +952,7 @@ export default function AetherGlassCopilotPage() {
                           type="button"
                           disabled={msg.actionCard.paid}
                           onClick={() => handlePayCard(msg.id)}
-                          className={`w-full py-2 px-3 rounded-lg text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 transition ${
+                          className={`w-full py-2.5 px-3 rounded-lg text-xs lg:text-sm font-bold flex items-center justify-center gap-1.5 transition ${
                             msg.actionCard.paid
                               ? 'bg-emerald-500/35 border border-emerald-300 text-emerald-100'
                               : 'bg-white text-slate-950 hover:bg-cyan-100'
@@ -974,19 +980,19 @@ export default function AetherGlassCopilotPage() {
                       <button
                         type="button"
                         onClick={() => setActiveView('webrtc')}
-                        className="mt-2.5 w-full py-2 px-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 hover:bg-cyan-300"
+                        className="mt-3 w-full py-2.5 px-3 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs lg:text-sm flex items-center justify-center gap-1.5 hover:bg-cyan-300"
                       >
                         <Video className="w-4 h-4" />
                         {isAr ? 'انضم لغرفة الفيديو الآن' : `Join Live Room (${msg.videoInvite.roomCode})`}
                       </button>
                     )}
                   </div>
-                  <span className="text-[10px] text-white/55 mt-1 px-1">{msg.timestamp}</span>
+                  <span className="text-[10px] lg:text-xs text-white/55 mt-1 px-1">{msg.timestamp}</span>
                 </div>
               ))}
 
               {isTyping && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl spatial-glass-pane border border-white/20 text-xs text-cyan-200">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl spatial-glass-pane border border-white/20 text-xs text-cyan-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce" />
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:120ms]" />
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 animate-bounce [animation-delay:240ms]" />
@@ -996,7 +1002,7 @@ export default function AetherGlassCopilotPage() {
             </div>
 
             {/* Quick Intent Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto py-2">
+            <div className="flex items-center gap-2 overflow-x-auto py-2.5">
               <button
                 type="button"
                 onClick={() =>
@@ -1005,7 +1011,7 @@ export default function AetherGlassCopilotPage() {
                     'pay'
                   )
                 }
-                className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '💳 دفع فوري' : '💳 Instant Checkout'}
               </button>
@@ -1017,7 +1023,7 @@ export default function AetherGlassCopilotPage() {
                     'book'
                   )
                 }
-                className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '📹 حجز WebRTC' : '📹 WebRTC Video'}
               </button>
@@ -1029,25 +1035,25 @@ export default function AetherGlassCopilotPage() {
                     'audit'
                   )
                 }
-                className="shrink-0 px-3 py-1 rounded-full text-xs spatial-glass-pill border border-white/25 hover:border-cyan-300"
+                className="shrink-0 px-3.5 py-1.5 rounded-full text-xs lg:text-sm spatial-glass-pill border border-white/25 hover:border-cyan-300"
               >
                 {isAr ? '🛡️ سجل التدقيق' : '🛡️ RLS Audit'}
               </button>
             </div>
 
             {/* Input Bar */}
-            <form onSubmit={handleSend} className="mt-1.5 flex items-center gap-2">
+            <form onSubmit={handleSend} className="mt-1.5 flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={handleVoicePulse}
                 aria-label="Voice Command"
-                className={`p-2.5 rounded-2xl border transition shrink-0 ${
+                className={`p-3 rounded-2xl border transition shrink-0 ${
                   listening
                     ? 'bg-rose-500/50 border-rose-300 text-white animate-pulse'
                     : 'spatial-glass-pill border-white/30 text-cyan-200 hover:border-cyan-300'
                 }`}
               >
-                <Mic className="w-4 h-4" />
+                <Mic className="w-4 h-4 lg:w-5 lg:h-5" />
               </button>
 
               <input
@@ -1057,24 +1063,24 @@ export default function AetherGlassCopilotPage() {
                 placeholder={
                   isAr ? 'اكتب أمراً للمساعد الذكي...' : 'Ask AI concierge or trigger payment...'
                 }
-                className="flex-1 rounded-2xl bg-black/25 border border-white/25 px-3.5 py-2.5 text-xs md:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
+                className="flex-1 rounded-2xl bg-black/25 border border-white/25 px-4 py-3 text-xs lg:text-sm text-white placeholder:text-white/60 focus:outline-none focus:border-cyan-300 backdrop-blur-sm"
               />
 
               <button
                 type="submit"
                 aria-label="Send"
-                className="p-2.5 rounded-2xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
+                className="p-3 rounded-2xl bg-white text-slate-950 hover:bg-cyan-100 transition shrink-0 font-semibold"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 lg:w-5 lg:h-5" />
               </button>
             </form>
           </div>
         )}
 
         {/* Studio Attribution Footer */}
-        <footer className="relative z-10 mt-3.5 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] text-white/70">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+        <footer className="relative z-10 mt-4 pt-3 border-t border-white/15 flex items-center justify-between text-xs text-white/70">
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-300" />
             Salam Digital Studio • Next.js 15
           </span>
           <span className="font-mono text-cyan-200">{xrayMode ? `${fps} FPS` : '60FPS'} • HUD</span>
