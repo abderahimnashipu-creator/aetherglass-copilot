@@ -29,7 +29,6 @@ type Lang = 'en' | 'ar';
 type SceneKey = 'studio' | 'obsidian' | 'riyadh' | 'arctic';
 type GlassStyle = 'crystal' | 'frosted';
 type ActiveView = 'chat' | 'webrtc';
-type TourZone = 'none' | 'optics' | 'webrtc' | 'checkout' | 'bilingual';
 
 interface ChatMessage {
   id: string;
@@ -89,60 +88,40 @@ const SCENES: Record<
   },
 };
 
-// Strictly 1 short sentence per step (< 16 words) so Android Chrome TTS never clips at the end
-const VOICE_TOUR_STEPS: Record<
-  Lang,
-  { zone: TourZone; label: string; script: string; audioPath: string }[]
-> = {
+const VOICE_TOUR_STEPS: Record<Lang, { script: string; audioPath: string }[]> = {
   en: [
     {
-      zone: 'optics',
-      label: '1/4 • Clear & Frosted Glass Controls',
-      script: 'Welcome to AetherGlass Copilot by Salam Digital Studio, featuring clear and frosted spatial glass.',
+      script: 'Welcome to AetherGlass Copilot by Salam Digital Studio.',
       audioPath: '/audio/tour-en-1.mp3',
     },
     {
-      zone: 'webrtc',
-      label: '2/4 • Encrypted Live WebRTC Video Room',
-      script: 'Tap Live WebRTC Room to launch encrypted real-time video consultations directly in your browser.',
+      script: 'Switch between Clear transparent glass and Frosted mode at the top.',
       audioPath: '/audio/tour-en-2.mp3',
     },
     {
-      zone: 'checkout',
-      label: '3/4 • AI Concierge & 1-Tap Checkout',
-      script: 'Inside AI and Checkout, customers generate instant payment cards for Stripe or PayTabs.',
+      script: 'Open Live WebRTC Room to test encrypted video consultations.',
       audioPath: '/audio/tour-en-3.mp3',
     },
     {
-      zone: 'bilingual',
-      label: '4/4 • Bilingual RTL/LTR & Engineer X-Ray',
-      script: 'Tap Arabic to flip the layout right-to-left, or open X-Ray to inspect live webhooks.',
+      script: 'Use AI and Checkout for one-tap Stripe or PayTabs payments, or switch to Arabic.',
       audioPath: '/audio/tour-en-4.mp3',
     },
   ],
   ar: [
     {
-      zone: 'optics',
-      label: '١/٤ • الزجاج الشفاف والضبابي',
-      script: 'مرحباً بكم في أثير جلاس من سلام ديجيتال ستوديو بواجهة زجاجية شفافة وضبابية.',
+      script: 'مرحباً بكم في أثير جلاس من سلام ديجيتال ستوديو.',
       audioPath: '/audio/tour-ar-1.mp3',
     },
     {
-      zone: 'webrtc',
-      label: '٢/٤ • غرفة الفيديو المباشرة WebRTC',
-      script: 'افتح غرفة الفيديو المباشرة لبدء مكالمات استشارية مشفرة داخل المتصفح.',
+      script: 'بدّل بين الزجاج الشفاف والضبابي من الأعلى.',
       audioPath: '/audio/tour-ar-2.mp3',
     },
     {
-      zone: 'checkout',
-      label: '٣/٤ • المساعد الذكي والدفع الفوري',
-      script: 'داخل المحادثة يمكن للعملاء إنشاء بطاقة دفع فورية عبر سترايب أو بيتابس.',
+      script: 'افتح غرفة الفيديو المباشرة لإجراء مكالمات مشفرة.',
       audioPath: '/audio/tour-ar-3.mp3',
     },
     {
-      zone: 'bilingual',
-      label: '٤/٤ • التبديل ثنائي اللغة وفحص المهندسين',
-      script: 'اضغط على زر اللغة للتبديل بين العربية والإنجليزية أو افتح وضع X-Ray.',
+      script: 'استخدم المساعد الذكي للدفع الفوري أو للتبديل إلى الإنجليزية.',
       audioPath: '/audio/tour-ar-4.mp3',
     },
   ],
@@ -153,7 +132,7 @@ const INITIAL_MESSAGES: Record<Lang, ChatMessage[]> = {
     {
       id: 'm1',
       sender: 'ai',
-      text: 'AetherGlass Copilot ready. Tap "Voice Tour" above for a highlighted walkthrough, or test instant checkout and live WebRTC video below.',
+      text: 'AetherGlass Copilot ready. Tap "Voice Tour" above to hear a quick walkthrough, or test instant checkout and live WebRTC video below.',
       timestamp: 'Just now',
     },
   ],
@@ -161,7 +140,7 @@ const INITIAL_MESSAGES: Record<Lang, ChatMessage[]> = {
     {
       id: 'm1',
       sender: 'ai',
-      text: 'مساعد أثير جلاس الذكي جاهز. اضغط على "جولة صوتية" بالأعلى لجولة مرئية وصوتية، أو جرّب الدفع الفوري وغرفة الفيديو.',
+      text: 'مساعد أثير جلاس الذكي جاهز. اضغط على "جولة صوتية" بالأعلى لسماع الشرح، أو جرّب الدفع الفوري وغرفة الفيديو.',
       timestamp: 'الآن',
     },
   ],
@@ -175,17 +154,13 @@ export default function AetherGlassCopilotPage() {
   const [soundOn, setSoundOn] = useState<boolean>(true);
   const [xrayMode, setXrayMode] = useState<boolean>(false);
 
-  // Guided Tour & Highlight Zone state
   const [tourPlaying, setTourPlaying] = useState<boolean>(false);
-  const [tourZone, setTourZone] = useState<TourZone>('none');
-  const [tourBanner, setTourBanner] = useState<string | null>(null);
   const [listening, setListening] = useState<boolean>(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES.en);
   const [input, setInput] = useState<string>('');
   const [isTyping, setIsTyping] = useState<boolean>(false);
 
-  // Live Webhook Event Log for Engineer X-RAY Inspector
   const [lastEventJson, setLastEventJson] = useState<string>(
     '{"event":"system.ready","rls":"enforced","edge_ms":18}'
   );
@@ -203,7 +178,7 @@ export default function AetherGlassCopilotPage() {
   const chassisRef = useRef<HTMLDivElement | null>(null);
   const [glint, setGlint] = useState({ gx: 35, gy: 20 });
 
-  // Live FPS telemetry
+  // Live FPS telemetry (runs only when X-RAY is open)
   const [fps, setFps] = useState<number>(60);
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const tourRunIdRef = useRef<number>(0);
@@ -277,8 +252,6 @@ export default function AetherGlassCopilotPage() {
   function stopVoiceTour() {
     tourRunIdRef.current += 1;
     setTourPlaying(false);
-    setTourZone('none');
-    setTourBanner(null);
     stopAllAudio();
   }
 
@@ -296,21 +269,13 @@ export default function AetherGlassCopilotPage() {
       if (tourRunIdRef.current !== runId) return;
       if (idx >= steps.length) {
         setTourPlaying(false);
-        setTourZone('none');
-        setTourBanner(null);
         return;
       }
 
       const step = steps[idx];
-      setTourZone(step.zone);
-      setTourBanner(step.label);
-
-      if (step.zone === 'optics') setGlassStyle('crystal');
-      if (step.zone === 'checkout') setActiveView('chat');
-
       speakSingle(step.script, lang, step.audioPath, () => {
         if (tourRunIdRef.current === runId) {
-          speakTimerRef.current = setTimeout(() => playStep(idx + 1), 450);
+          speakTimerRef.current = setTimeout(() => playStep(idx + 1), 400);
         }
       });
     };
@@ -325,7 +290,7 @@ export default function AetherGlassCopilotPage() {
     };
   }, []);
 
-  // FPS monitor (runs only when X-RAY mode is open)
+  // FPS monitor (runs only when X-RAY is open)
   useEffect(() => {
     if (!xrayMode) return;
     let frameCount = 0;
@@ -562,11 +527,6 @@ export default function AetherGlassCopilotPage() {
     }, 800);
   }
 
-  const highlightZoneClass = (zone: TourZone) =>
-    tourZone === zone
-      ? 'ring-2 ring-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.45)] transition-all duration-300'
-      : 'transition-all duration-300';
-
   const activeScene = SCENES[scene];
   const formatTimer = (sec: number) =>
     `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -594,20 +554,8 @@ export default function AetherGlassCopilotPage() {
       />
       <div className="pointer-events-none absolute inset-x-6 top-1/3 h-40 -rotate-12 rounded-full bg-gradient-to-r from-cyan-400/20 via-white/25 to-amber-300/20 blur-xl" />
 
-      {/* Active Tour Step Banner */}
-      {tourBanner && (
-        <div className="relative z-30 w-full max-w-[460px] lg:max-w-3xl mb-3 px-4 py-2 rounded-full bg-amber-400/20 border border-amber-300/70 text-amber-200 text-xs lg:text-sm font-bold flex items-center justify-between">
-          <span>{tourBanner}</span>
-          <span className="h-2 w-2 rounded-full bg-amber-300 animate-ping" />
-        </div>
-      )}
-
       {/* Top Controls Bar: Voice Tour + Crystal/Frosted + X-RAY */}
-      <div
-        className={`relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-2.5 p-1 rounded-full flex flex-wrap items-center justify-between gap-2 ${highlightZoneClass(
-          'optics'
-        )}`}
-      >
+      <div className="relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={startVoiceTour}
@@ -663,11 +611,7 @@ export default function AetherGlassCopilotPage() {
       </div>
 
       {/* 4 Ambient Backdrop Pills (Studio Desk | Prism | Riyadh Dusk | Arctic) */}
-      <div
-        className={`relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-3.5 flex items-center justify-between gap-1.5 p-1 rounded-full spatial-glass-pill border border-white/20 ${highlightZoneClass(
-          'optics'
-        )}`}
-      >
+      <div className="relative z-20 w-full max-w-[460px] lg:max-w-3xl mb-3.5 flex items-center justify-between gap-1.5 p-1 rounded-full spatial-glass-pill border border-white/20">
         {(Object.keys(SCENES) as SceneKey[]).map((key) => (
           <button
             key={key}
@@ -682,7 +626,7 @@ export default function AetherGlassCopilotPage() {
         ))}
       </div>
 
-      {/* Responsive Spatial Glass Device Chassis (Scales cleanly across Mobile & Desktop) */}
+      {/* Responsive Spatial Glass Device Chassis */}
       <div
         ref={chassisRef}
         onMouseMove={(e) => updateGlintFromCoords(e.clientX, e.clientY)}
@@ -711,7 +655,7 @@ export default function AetherGlassCopilotPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] lg:text-xs text-white/85">
               <div>Glass: {glassStyle === 'crystal' ? 'blur(3px)' : 'blur(22px)'}</div>
               <div>Dir: {isAr ? 'RTL (ar-SA)' : 'LTR (en-US)'}</div>
-              <div>Audio: Single-Utterance</div>
+              <div>Audio: Clean Single-Clip</div>
               <div>RTC: MediaDevices API</div>
             </div>
             <div className="pt-2 border-t border-cyan-500/30 text-[11px] lg:text-xs text-emerald-300 flex items-start gap-2 break-all">
@@ -765,9 +709,7 @@ export default function AetherGlassCopilotPage() {
             <button
               type="button"
               onClick={() => switchLanguage(isAr ? 'en' : 'ar')}
-              className={`px-3 py-2 lg:px-4 lg:py-2.5 rounded-xl spatial-glass-pill border border-white/30 text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:border-cyan-300 ${highlightZoneClass(
-                'bilingual'
-              )}`}
+              className="px-3 py-2 lg:px-4 lg:py-2.5 rounded-xl spatial-glass-pill border border-white/30 text-xs lg:text-sm font-semibold flex items-center gap-1.5 hover:border-cyan-300"
             >
               <Globe className="w-4 h-4 text-cyan-300" />
               {isAr ? 'EN' : 'عربي'}
@@ -780,11 +722,11 @@ export default function AetherGlassCopilotPage() {
           <button
             type="button"
             onClick={() => setActiveView('chat')}
-            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 ${
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 transition ${
               activeView === 'chat'
                 ? 'bg-white text-slate-950 border-white shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
-            } ${highlightZoneClass('checkout')}`}
+            }`}
           >
             <MessageSquare className="w-4 h-4" />
             {isAr ? 'المساعد الذكي والدفع' : 'AI & Checkout'}
@@ -799,11 +741,11 @@ export default function AetherGlassCopilotPage() {
                 lang
               );
             }}
-            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 ${
+            className={`py-2.5 lg:py-3 px-4 rounded-xl text-xs lg:text-sm font-bold border flex items-center justify-center gap-2 transition ${
               activeView === 'webrtc'
                 ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow-md'
                 : 'spatial-glass-pane border-white/25 text-white/85'
-            } ${highlightZoneClass('webrtc')}`}
+            }`}
           >
             <Video className="w-4 h-4" />
             {isAr ? 'غرفة فيديو WebRTC' : 'Live WebRTC Room'}
@@ -920,7 +862,7 @@ export default function AetherGlassCopilotPage() {
           </div>
         ) : (
           /* VIEW 2: AI CONCIERGE & INSTANT CHECKOUT */
-          <div className={`relative z-10 rounded-2xl p-1 ${highlightZoneClass('checkout')}`}>
+          <div className="relative z-10">
             <div className="h-64 lg:h-80 overflow-y-auto glass-scroll space-y-3 pr-1 my-1">
               {messages.map((msg) => (
                 <div
